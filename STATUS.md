@@ -1,0 +1,66 @@
+# Proje Durumu (Project Status)
+
+**Sürüm:** `v1.0.0`  
+**Son Güncelleme:** Kasım 2026  
+**Durum:** 🟢 Kararlı & Doğrulanmış (Stable & Verified)
+
+---
+
+## 📌 Genel Bakış
+Bu proje, kredi kartı ve hesap ekstrelerini (PDF) otomatik ayrıştırarak [Actual Budget](https://actualbudget.com/) kişisel finans sistemine aktarılmasını sağlayan bağımsız ve modüler bir CLI aracıdır.
+
+İlk aşamada **VakıfBank Kredi Kartı Hesap Özeti** formatı tam kapsamlı olarak çözülmüş, kuruşu kuruşuna doğrulanmış ve Actual Budget'a aktarıma hazır hale getirilmiştir.
+
+---
+
+## ✅ Tamamlanan Özellikler
+
+### 1. Ekstre Ayrıştırma ve Koordinat Motoru (`src/core/pdf-extractor.ts`)
+- `pdftotext -tsv` kelime bounding-box koordinatları kullanılarak sayfa düzeni kaymalarından etkilenmeyen tablo ayrıştırıcı geliştirildi.
+- Finansal hareketler ile puan/kampanya satırları (finansal olmayan kayıtlar) birbirinden kusursuz şekilde ayrıldı.
+- Açılış bakiyesi satırları ("Önceki Dönem Hesap Özeti Bakiyeniz") filtrelendi.
+
+### 2. Akıllı Normalizasyon ve Alacaklı Temizleme (`src/core/normalizer.ts`)
+- **Taksit Temizleme:** `IKEA ANKARA MAPA MOB 6. Taksit` gibi kayıtlardan taksit numarası ayıklanarak alacaklı `IKEA ANKARA MAPA MOB` olarak sadeleştirildi (Actual Budget otomatik kategori kuralları ile tam uyumlu).
+- **Zengin Notlar:** Taksit detayı ve kalan taksit (`6. Taksit (Kalan: Son Taksit)`) işlem notlarına aktarıldı.
+- **Çoklu Kart Desteği:** Ana kart (4775) ve ek/sanal kartlar (2300, 2272) otomatik tespit edildi; ek kart harcamaları notlarda `[Kart: ...2300]` şeklinde etiketlendi.
+- **Tutar İşaretleri:** Actual Budget konvansiyonuna uygun olarak harcamalar negatif (`-`), iade/indirim/ödemeler pozitif (`+`) işaretlendi.
+- **Mükerrerlik Koruması (Deduplication):** Her işlem için tarih, tutar, kart ve açıklamaya dayalı deterministik tekil `imported_id` (`vb-...`) üretildi.
+
+### 3. Çıktı Formatları (`src/exporters/`)
+- **OFX (Open Financial Exchange 1.02):** Bankacılık standardında dosya üretimi. Actual Budget web/mobil arayüzünde "Import" tıklandığında sütun sormadan anında tanınır.
+- **CSV (RFC 4180):** Excel/Numbers ile açılabilen, Türkçe karakter destekli UTF-8 BOM içeren `Date,Payee,Notes,Amount` tablosu.
+
+### 4. Actual Budget API Entegrasyonu (`src/importers/actual-api-importer.ts`)
+- `@actual-app/api` üzerinden doğrudan Actual Budget sunucusuna bağlanarak veritabanına aktarım desteği.
+- Komşu `actual-mcp/.env` dosyasındaki kimlik bilgilerini otomatik algılama.
+- Güvenli simülasyon modu (`--dry-run`).
+- Hedef kredi kartı hesabını (4775 veya VakıfBank) otomatik tanıma veya `--account-id` ile parametrik belirleme.
+- Borç ödemesi satırını hariç tutma seçeneği (`--skip-payments`).
+
+---
+
+## 📊 Doğrulama ve Test Sonuçları
+
+`ekstre örnekleri/` dizinindeki **6 aylık gerçek VakıfBank ekstreleri** üzerinde tam uçtan uca doğrulama yapılmıştır. Tüm ekstrelerde hesaplanan harcama ve ödemeler, bankanın bastığı orijinal döküm ile **kuruşu kuruşuna (0.00 TL fark)** eşleşmektedir:
+
+| Ekstre Dosyası | Kesim Tarihi | Orijinal Dönem Harcaması | Hesaplanan Harcama | Fark | Orijinal Ödemeler | Hesaplanan Ödemeler | Fark | İşlem Sayısı | Durum |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `VakifBankKrediKartiHesapOzeti 5.pdf` | 05.06.2026 | 129.426,08 TL | 129.426,08 TL | **0,00 TL** | 114.419,31 TL | 114.419,31 TL | **0,00 TL** | 83 | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 6.pdf` | 06.07.2026 | 140.279,74 TL | 140.279,74 TL | **0,00 TL** | 129.676,08 TL | 129.676,08 TL | **0,00 TL** | 87 | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 4.pdf` | 07.08.2026 | 142.719,85 TL | 142.719,85 TL | **0,00 TL** | 140.279,74 TL | 140.279,74 TL | **0,00 TL** | 122 | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 3.pdf` | 05.09.2026 | 189.720,05 TL | 189.720,05 TL | **0,00 TL** | 140.080,10 TL | 140.080,10 TL | **0,00 TL** | 136 | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti.pdf` | 05.10.2026 | 159.180,11 TL | 159.180,11 TL | **0,00 TL** | 192.259,80 TL | 192.259,80 TL | **0,00 TL** | 99 | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 2.pdf` | 06.11.2026 | 207.018,74 TL | 207.018,74 TL | **0,00 TL** | 159.280,11 TL | 159.280,11 TL | **0,00 TL** | 109 | ✅ Doğrulandı |
+
+### Birim & Uçtan Uca Testler
+- Toplam Test Dosyası: 6
+- Toplam Test: 29
+- Başarı Oranı: %100 (`6 passed`, `29 passed`)
+- TypeScript Tip Denetimi: 0 hata (`tsc --noEmit` başarılı)
+
+---
+
+## 🔒 Güvenlik ve Kurallar
+- Kullanıcı onayı ve testi olmadan **hiçbir commit işlemi yapılmaz**.
+- Gerçek finansal veritabanı işlemlerinde önce `--dry-run` ile kontrol önerilir.
