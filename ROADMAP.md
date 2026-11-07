@@ -17,11 +17,14 @@ flowchart LR
 ---
 
 ## 📍 Faz 1: Otomasyon ve Klasör İzleme (Watch Folder)
-*Hedef: Kullanıcının hiçbir komut çalıştırmadan, PDF'i bir klasöre atmasıyla aktarımın gerçekleşmesi.*
+*Hedef: Kullanıcının hiçbir komut çalıştırmadan veya tek bir hareketle (sağ tık / sürükle-bırak) dönüştürme ve doğrudan Actual Budget aktarımı yapabilmesi.*
 
+- [ ] **macOS Hızlı Eylem (Quick Action / Finder Sağ Tık):**
+  - **1. Aşama (Mevcut):** Finder'da herhangi bir ekstre PDF'ine sağ tık $\rightarrow$ *Hızlı Eylemler (Quick Actions)* $\rightarrow$ *"Actual OFX'e Dönüştür"* seçildiğinde saniyeler içinde yanına `.actual.ofx` dosyasını oluşturma ve macOS bildirim balonu gösterme.
+  - **2. Aşama (Gelecek):** Sağ tık $\rightarrow$ *"Actual Budget'a Yükle"* tıklandığında API üzerinden tek hareketle doğrudan Actual Budget'a import etme (`--import`).
 - [ ] **Watch Folder Modu (`--watch`):**
   - Belirlenen bir giriş klasörünü (`./gelen_ekstreler/` veya `~/Downloads/ekstreler/`) arka planda izleme.
-  - Klasöre yeni bir PDF bırakıldığında otomatik algılama ve işleme alma.
+  - Klasöre yeni bir PDF bırakıldığında (veya tarayıcıdan indirildiğinde) otomatik algılama, OFX üretme ve doğrudan Actual Budget API'sine aktarma.
 - [ ] **İşlenen Dosyaları Arşivleme:**
   - Başarıyla işlenen PDF'leri `./arsiv/YYYY-MM/` dizinine taşıma.
   - Hatalı dosyaları `./hatali/` dizinine taşıyıp log kaydetme.

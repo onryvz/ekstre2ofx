@@ -96,6 +96,24 @@ npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" --import
 
 ---
 
+## 🖱️ macOS Tek Tıkla Kullanım (Finder Sağ Tık / Automator)
+
+Terminal açmadan, Mac Finder üzerinden herhangi bir PDF ekstresine sağ tıklayıp **Hızlı Eylemler (Quick Actions)** menüsünden tek hareketle çalıştırmak için:
+
+1. **Automator** uygulamasını açıp **Yeni Belge ➔ Hızlı Eylem (Quick Action)** seçin.
+2. Üstten *İş akışının aldığı geçerli öğeler:* **PDF dosyaları**, *Bulunduğu yer:* **Finder.app** yapın.
+3. **Kabuk Betiği Çalıştır (Run Shell Script)** eylemini ekleyin (`/bin/bash`, girdi: `bağımsız değişken olarak`).
+4. Kod kutusuna yapıştırın:
+   ```bash
+   /Users/onuryavuz/Projects/personal/finance/actual-budget-project/scripts/convert-to-ofx.sh "$@"
+   ```
+5. `Cmd + S` ile **`Actual OFX'e Çevir`** adıyla kaydedin.
+
+> Detaylı kurulum adımları, bildirim ayarları ve doğrudan Actual'e aktarma seçeneği için:  
+> 📖 [**scripts/README.md - Automator Kurulum Kılavuzu**](file:///Users/onuryavuz/Projects/personal/finance/actual-budget-project/scripts/README.md)
+
+---
+
 ## Test ve Doğrulama
 
 ### 1. Tutarlılık Denetimi (Audit Verifier)

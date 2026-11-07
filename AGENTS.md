@@ -51,6 +51,10 @@ actual-budget-project/
 ├── package.json               # Node/TS configuration
 ├── tsconfig.json              # TypeScript NodeNext configuration
 ├── vitest.config.ts           # Vitest runner configuration
+├── scripts/                   # macOS Quick Action & automation helper scripts
+│   ├── README.md              # Automator Quick Action setup guide
+│   ├── convert-to-ofx.sh      # Single-click OFX generation with notification
+│   └── import-to-actual.sh    # Single-click direct Actual Budget API import
 ├── ekstre örnekleri/          # 6 months of sample VakıfBank statement PDFs
 │   ├── *.pdf                  # Statement PDFs
 │   ├── *.actual.csv           # Generated CSV outputs

@@ -26,7 +26,7 @@ Bu proje, kredi kartı ve hesap ekstrelerini (PDF) otomatik ayrıştırarak [Act
 - **Puan & Sıfır Tutar Filtreleme:** 0 TL'lik satırlar (`Worldpuan Transferi +0,00`) ve karşılıklı puan kullanım/iade satırları finansal kirlilik yaratmaması için elendi.
 - **Karşılıklı İptal/İade Çiftlerini Eleme:** Aynı ekstre dönemi içinde hem taksiti hem iadesi yansıyan (ör. Media Markt 5. Taksit -6.066,50 TL ve 5. İade +6.066,50 TL) net etkisi 0 TL olan karşılıklı işlemler Actual Budget'ta kafa karışıklığı yaratmaması için otomatik elendi (`--keep-refund-pairs` bayrağı ile istenirse korunabilir).
 - **Zengin Notlar:** Taksit detayı ve kalan taksit (`6. Taksit (Kalan: Son Taksit)`), ilk işlem tarihi ve kart numarası işlem notlarına aktarıldı.
-- **Çoklu Kart Desteği:** Ana kart (4775) ve ek/sanal kartlar (2300, 2272) otomatik tespit edildi; ek kart harcamaları notlarda `[Kart: ...2300]` şeklinde etiketlendi.
+- **Çoklu Kart Desteği:** Ana kart (4775) ve ek/sanal kartlar (2300, 2272) otomatik tespit edildi; ana kart işlemleri sade bırakılırken ek/sanal kart harcamaları notlarda `[Kart: ...2300]` şeklinde etiketlendi.
 - **Tutar İşaretleri:** Actual Budget konvansiyonuna uygun olarak harcamalar negatif (`-`), iade/indirim/ödemeler pozitif (`+`) işaretlendi.
 - **Mükerrerlik Koruması (Deduplication):** Her işlem için tarih, tutar, kart ve açıklamaya dayalı deterministik tekil `imported_id` (`vb-...`) üretildi.
 
@@ -40,6 +40,12 @@ Bu proje, kredi kartı ve hesap ekstrelerini (PDF) otomatik ayrıştırarak [Act
 - Güvenli simülasyon modu (`--dry-run`).
 - Hedef kredi kartı hesabını (4775 veya VakıfBank) otomatik tanıma veya `--account-id` ile parametrik belirleme.
 - Borç ödemesi satırını hariç tutma seçeneği (`--skip-payments`).
+
+### 5. macOS Hızlı Eylemler & Otomasyon Betikleri (`scripts/`)
+- **Tek Tıkla OFX Dönüştürme (`scripts/convert-to-ofx.sh`):** Finder'da PDF'e sağ tık $\rightarrow$ Hızlı Eylemler $\rightarrow$ "Actual OFX'e Çevir" ile anında OFX üretimi ve macOS sesli bildirim.
+- **Tek Tıkla Doğrudan API Yükleme (`scripts/import-to-actual.sh`):** Finder üzerinden doğrudan Actual Budget veritabanına tek hareketle aktarım.
+- **NVM & Ortam İzolasyonu:** Automator'ın kısıtlı grafik arayüz ortamında Node.js, npm, nvm ve poppler (`pdftotext`) yollarını otomatik yükleyen sağlam ortam tespiti.
+- **Kapsamlı Kılavuz (`scripts/README.md`):** Automator ve Kısayollar kurulumu, klavye kısayolu atama ve sorun giderme yönergeleri.
 
 ---
 
