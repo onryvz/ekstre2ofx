@@ -25,7 +25,7 @@ describe('verifier module', () => {
       expect(csvAudit.payments).toBe(159280.11);
       expect(csvAudit.cardTotals['2300']).toBe(11767.5);
       expect(csvAudit.cardTotals['2272']).toBe(9754.02);
-      expect(csvAudit.txCount).toBe(109);
+      expect(csvAudit.txCount).toBe(98);
     });
   });
 
@@ -34,7 +34,7 @@ describe('verifier module', () => {
       const ofxAudit = auditOfxFile(sampleOfx);
       expect(ofxAudit.spending).toBe(207018.74);
       expect(ofxAudit.payments).toBe(159280.11);
-      expect(ofxAudit.txCount).toBe(109);
+      expect(ofxAudit.txCount).toBe(98);
     });
   });
 

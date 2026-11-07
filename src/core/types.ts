@@ -47,6 +47,7 @@ export interface StatementSummary {
 export interface ParseResult {
   summary: StatementSummary;
   transactions: ParsedTransaction[];
+  eliminatedPairs?: Array<{ debit: ParsedTransaction; credit: ParsedTransaction }>;
 }
 
 export interface ExporterOptions {

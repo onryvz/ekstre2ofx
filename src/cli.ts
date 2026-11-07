@@ -18,6 +18,7 @@ program
   .option('-o, --output-dir <dir>', 'Directory to save output files (defaults to PDF directory)')
   .option('--format <format>', 'Export format: "both", "csv", or "ofx"', 'both')
   .option('--skip-payments', 'Skip "ÖDEMENİZ İÇİN TEŞEKKÜRLER" payment transaction', false)
+  .option('--keep-refund-pairs', 'Do not eliminate matching same-statement expense and refund pairs', false)
   .option('--import', 'Directly import transactions into Actual Budget via API', false)
   .option('--dry-run', 'Preview the Actual Budget import without making changes', false)
   .option('--account-id <id>', 'Actual Budget Account ID (optional, auto-detected if omitted)')
@@ -35,10 +36,14 @@ program
       const { rows, summary: rawSummary } = extractFromPdf(resolvedPdfPath);
 
       // 2. Normalize and structure transactions
-      const { summary, transactions } = normalizeStatement(rows, rawSummary);
+      const { summary, transactions, eliminatedPairs } = normalizeStatement(
+        rows,
+        rawSummary,
+        { eliminateRefundPairs: !options.keepRefundPairs }
+      );
 
       // 3. Print statement summary in console
-      printSummary(summary, options.skipPayments);
+      printSummary(summary, options.skipPayments, eliminatedPairs);
 
       // 4. Determine output paths
       const pdfDir = options.outputDir
@@ -93,7 +98,11 @@ program
     }
   });
 
-function printSummary(summary: ReturnType<typeof normalizeStatement>['summary'], skipPayments: boolean): void {
+function printSummary(
+  summary: ReturnType<typeof normalizeStatement>['summary'],
+  skipPayments: boolean,
+  eliminatedPairs?: ReturnType<typeof normalizeStatement>['eliminatedPairs']
+): void {
   console.log('\n' + '─'.repeat(55));
   console.log(`📊 \x1b[1mEKSTRE ÖZETİ\x1b[0m`);
   console.log('─'.repeat(55));
@@ -109,7 +118,13 @@ function printSummary(summary: ReturnType<typeof normalizeStatement>['summary'],
     const label = card === '4775' ? 'Ana Kart (4775)' : `Ek/Sanal Kart (${card})`;
     console.log(`    • ${label.padEnd(24)}: ${tot.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`);
   }
-  console.log(`  Toplam İşlem Sayısı: ${summary.transactionCount}`);
+  console.log(`  Aktarılacak İşlem  : ${summary.transactionCount}`);
+  if (eliminatedPairs && eliminatedPairs.length > 0) {
+    console.log(`  İptal/İade Çiftleri: \x1b[35m${eliminatedPairs.length} çift (${eliminatedPairs.length * 2} işlem elendi)\x1b[0m`);
+    for (const p of eliminatedPairs) {
+      console.log(`    ↳ Elenen: ${p.credit.cleanPayee} (${p.credit.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL)`);
+    }
+  }
   console.log('─'.repeat(55) + '\n');
 }
 

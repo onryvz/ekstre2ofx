@@ -30,13 +30,13 @@ This document is the primary onboarding guide for any AI agent or human develope
 
 - **Status:** 🟢 **v1.0.0 Completed & 6-Month Dataset Fully Verified**
 - **Verified Files in `ekstre örnekleri/`:**
-  - `VakifBankKrediKartiHesapOzeti 5.pdf` (June 2026): 83 tx, 129.426,08 TL spending, 0.00 TL diff.
-  - `VakifBankKrediKartiHesapOzeti 6.pdf` (July 2026): 87 tx, 140.279,74 TL spending, 0.00 TL diff.
-  - `VakifBankKrediKartiHesapOzeti 4.pdf` (August 2026): 122 tx, 142.719,85 TL spending, 0.00 TL diff.
-  - `VakifBankKrediKartiHesapOzeti 3.pdf` (September 2026): 136 tx, 189.720,05 TL spending, 0.00 TL diff.
-  - `VakifBankKrediKartiHesapOzeti.pdf` (October 2026): 99 tx, 159.180,11 TL spending, 0.00 TL diff.
-  - `VakifBankKrediKartiHesapOzeti 2.pdf` (November 2026): 109 tx, 207.018,74 TL spending, 0.00 TL diff.
-- **Automated Tests:** 29 Vitest tests across 6 test suites, all passing (`npm test`).
+  - `VakifBankKrediKartiHesapOzeti 5.pdf` (June 2026): 66 tx, 129.426,08 TL spending, 0.00 TL diff (2 refund pairs eliminated).
+  - `VakifBankKrediKartiHesapOzeti 6.pdf` (July 2026): 73 tx, 140.279,74 TL spending, 0.00 TL diff (4 refund pairs eliminated).
+  - `VakifBankKrediKartiHesapOzeti 4.pdf` (August 2026): 94 tx, 142.719,85 TL spending, 0.00 TL diff (5 refund pairs eliminated).
+  - `VakifBankKrediKartiHesapOzeti 3.pdf` (September 2026): 85 tx, 189.720,05 TL spending, 0.00 TL diff (4 refund pairs eliminated).
+  - `VakifBankKrediKartiHesapOzeti.pdf` (October 2026): 63 tx, 159.180,11 TL spending, 0.00 TL diff (5 refund pairs eliminated).
+  - `VakifBankKrediKartiHesapOzeti 2.pdf` (November 2026): 98 tx, 207.018,74 TL spending, 0.00 TL diff (4 refund pairs eliminated).
+- **Automated Tests:** 38 Vitest tests across 7 test suites, all passing (`npm test`).
 
 ---
 
@@ -96,6 +96,13 @@ actual-budget-project/
 4. **Deduplication (`imported_id`):**
    - Generated as SHA-256 hash of `date:amount:card:desc:occurrenceIndex`.
    - Guaranteed deterministic across repeated runs so Actual Budget never duplicates transactions.
+5. **Installment Date Shifting (Recurring Schedule Sync):**
+   - In Turkish bank statements, POS installment transactions print the original purchase date (e.g. 13.05.2026).
+   - In Actual Budget, installment transactions are set up as recurring monthly schedules.
+   - `calculateInstallmentDate()` in `normalizer.ts` shifts the date forward by `(N - 1)` months to match the statement cycle (e.g. 13.05.2026 + 6. Taksit -> 13.10.2026). The original date is preserved in notes as `[İlk İşlem: DD.MM.YYYY]`.
+6. **Cancelling Refund Pair Elimination:**
+   - Same-statement matching expense and refund pairs (e.g., Media Markt 5. Taksit -6.066,50 TL and 5. İade +6.066,50 TL) cancel out to 0.00 TL net impact.
+   - `eliminateCancellingRefundPairs()` in `normalizer.ts` automatically detects and omits them from the import to avoid clutter and phantom spending in Actual Budget. Can be disabled with `--keep-refund-pairs`.
 
 ---
 

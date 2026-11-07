@@ -185,6 +185,23 @@ function processVisualRows(visualRows: Array<{ page: number; row: VisualRow }>):
         continue;
       }
 
+      // Ignore zero monetary amounts (e.g. Worldpuan Transferi +0,00)
+      const numAmt = parseTurkishAmount(tutar);
+      if (Math.abs(numAmt) === 0) {
+        continue;
+      }
+
+      // Ignore reward point usage, return, and transfer operations
+      const upperDesc = desc.toLocaleUpperCase('tr-TR');
+      if (
+        upperDesc.includes('PUAN KULLANIM') ||
+        upperDesc.includes('WORLDPUAN IADE') ||
+        upperDesc.includes('WORLDPUAN İADE') ||
+        upperDesc.includes('WORLDPUAN TRANSFER')
+      ) {
+        continue;
+      }
+
       rawRows.push({
         page,
         top: row.top,

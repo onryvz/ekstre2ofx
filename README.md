@@ -55,6 +55,12 @@ Kredi kartı borç ödemelerinizi vadesiz hesabınızdan zaten "Transfer" olarak
 npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" --skip-payments
 ```
 
+### 3. İptal/İade Çiftlerini Korumak (`--keep-refund-pairs`)
+Varsayılan olarak aynı ekstre içindeki karşılıklı iptal/iade işlemleri (ör. Media Markt 5. Taksit ve 5. İade) elenir. Eğer bu kayıtların da dosyada görünmesini isterseniz:
+```bash
+npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" --keep-refund-pairs
+```
+
 ### 3. Farklı Çıktı Dizini Belirtme
 ```bash
 npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" -o ./ciktilar

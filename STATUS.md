@@ -22,7 +22,10 @@ Bu proje, kredi kartı ve hesap ekstrelerini (PDF) otomatik ayrıştırarak [Act
 
 ### 2. Akıllı Normalizasyon ve Alacaklı Temizleme (`src/core/normalizer.ts`)
 - **Taksit Temizleme:** `IKEA ANKARA MAPA MOB 6. Taksit` gibi kayıtlardan taksit numarası ayıklanarak alacaklı `IKEA ANKARA MAPA MOB` olarak sadeleştirildi (Actual Budget otomatik kategori kuralları ile tam uyumlu).
-- **Zengin Notlar:** Taksit detayı ve kalan taksit (`6. Taksit (Kalan: Son Taksit)`) işlem notlarına aktarıldı.
+- **Taksit Tarih Öteleme (Recurring Schedule Uyumu):** İlk alışveriş tarihi eski olan taksitli harcamalar, taksit numarasına göre `(N - 1)` ay ileri ötelenerek ilgili dönemin tarihine çekildi (ör. 13.05.2026 tarihli 6. Taksit -> 13.10.2026). Orijinal alışveriş tarihi notlara `[İlk İşlem: DD.MM.YYYY]` olarak eklendi.
+- **Puan & Sıfır Tutar Filtreleme:** 0 TL'lik satırlar (`Worldpuan Transferi +0,00`) ve karşılıklı puan kullanım/iade satırları finansal kirlilik yaratmaması için elendi.
+- **Karşılıklı İptal/İade Çiftlerini Eleme:** Aynı ekstre dönemi içinde hem taksiti hem iadesi yansıyan (ör. Media Markt 5. Taksit -6.066,50 TL ve 5. İade +6.066,50 TL) net etkisi 0 TL olan karşılıklı işlemler Actual Budget'ta kafa karışıklığı yaratmaması için otomatik elendi (`--keep-refund-pairs` bayrağı ile istenirse korunabilir).
+- **Zengin Notlar:** Taksit detayı ve kalan taksit (`6. Taksit (Kalan: Son Taksit)`), ilk işlem tarihi ve kart numarası işlem notlarına aktarıldı.
 - **Çoklu Kart Desteği:** Ana kart (4775) ve ek/sanal kartlar (2300, 2272) otomatik tespit edildi; ek kart harcamaları notlarda `[Kart: ...2300]` şeklinde etiketlendi.
 - **Tutar İşaretleri:** Actual Budget konvansiyonuna uygun olarak harcamalar negatif (`-`), iade/indirim/ödemeler pozitif (`+`) işaretlendi.
 - **Mükerrerlik Koruması (Deduplication):** Her işlem için tarih, tutar, kart ve açıklamaya dayalı deterministik tekil `imported_id` (`vb-...`) üretildi.
@@ -44,19 +47,19 @@ Bu proje, kredi kartı ve hesap ekstrelerini (PDF) otomatik ayrıştırarak [Act
 
 `ekstre örnekleri/` dizinindeki **6 aylık gerçek VakıfBank ekstreleri** üzerinde tam uçtan uca doğrulama yapılmıştır. Tüm ekstrelerde hesaplanan harcama ve ödemeler, bankanın bastığı orijinal döküm ile **kuruşu kuruşuna (0.00 TL fark)** eşleşmektedir:
 
-| Ekstre Dosyası | Kesim Tarihi | Orijinal Dönem Harcaması | Hesaplanan Harcama | Fark | Orijinal Ödemeler | Hesaplanan Ödemeler | Fark | İşlem Sayısı | Durum |
+| Ekstre Dosyası | Kesim Tarihi | Orijinal Dönem Harcaması | Hesaplanan Harcama | Fark | Orijinal Ödemeler | Hesaplanan Ödemeler | Fark | Aktarılan İşlem | Elenen Çift | Durum |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `VakifBankKrediKartiHesapOzeti 5.pdf` | 05.06.2026 | 129.426,08 TL | 129.426,08 TL | **0,00 TL** | 114.419,31 TL | 114.419,31 TL | **0,00 TL** | 83 | ✅ Doğrulandı |
-| `VakifBankKrediKartiHesapOzeti 6.pdf` | 06.07.2026 | 140.279,74 TL | 140.279,74 TL | **0,00 TL** | 129.676,08 TL | 129.676,08 TL | **0,00 TL** | 87 | ✅ Doğrulandı |
-| `VakifBankKrediKartiHesapOzeti 4.pdf` | 07.08.2026 | 142.719,85 TL | 142.719,85 TL | **0,00 TL** | 140.279,74 TL | 140.279,74 TL | **0,00 TL** | 122 | ✅ Doğrulandı |
-| `VakifBankKrediKartiHesapOzeti 3.pdf` | 05.09.2026 | 189.720,05 TL | 189.720,05 TL | **0,00 TL** | 140.080,10 TL | 140.080,10 TL | **0,00 TL** | 136 | ✅ Doğrulandı |
-| `VakifBankKrediKartiHesapOzeti.pdf` | 05.10.2026 | 159.180,11 TL | 159.180,11 TL | **0,00 TL** | 192.259,80 TL | 192.259,80 TL | **0,00 TL** | 99 | ✅ Doğrulandı |
-| `VakifBankKrediKartiHesapOzeti 2.pdf` | 06.11.2026 | 207.018,74 TL | 207.018,74 TL | **0,00 TL** | 159.280,11 TL | 159.280,11 TL | **0,00 TL** | 109 | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 5.pdf` | 05.06.2026 | 129.426,08 TL | 129.426,08 TL | **0,00 TL** | 114.419,31 TL | 114.419,31 TL | **0,00 TL** | 66 | 2 çift (4 işlem) | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 6.pdf` | 06.07.2026 | 140.279,74 TL | 140.279,74 TL | **0,00 TL** | 129.676,08 TL | 129.676,08 TL | **0,00 TL** | 73 | 4 çift (8 işlem) | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 4.pdf` | 07.08.2026 | 142.719,85 TL | 142.719,85 TL | **0,00 TL** | 140.279,74 TL | 140.279,74 TL | **0,00 TL** | 94 | 5 çift (10 işlem) | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 3.pdf` | 05.09.2026 | 189.720,05 TL | 189.720,05 TL | **0,00 TL** | 140.080,10 TL | 140.080,10 TL | **0,00 TL** | 85 | 4 çift (8 işlem) | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti.pdf` | 05.10.2026 | 159.180,11 TL | 159.180,11 TL | **0,00 TL** | 192.259,80 TL | 192.259,80 TL | **0,00 TL** | 63 | 5 çift (10 işlem) | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 2.pdf` | 06.11.2026 | 207.018,74 TL | 207.018,74 TL | **0,00 TL** | 159.280,11 TL | 159.280,11 TL | **0,00 TL** | 98 | 4 çift (8 işlem) | ✅ Doğrulandı |
 
 ### Birim & Uçtan Uca Testler
-- Toplam Test Dosyası: 6
-- Toplam Test: 29
-- Başarı Oranı: %100 (`6 passed`, `29 passed`)
+- Toplam Test Dosyası: 7
+- Toplam Test: 38
+- Başarı Oranı: %100 (`7 passed`, `38 passed`)
 - TypeScript Tip Denetimi: 0 hata (`tsc --noEmit` başarılı)
 
 ---
