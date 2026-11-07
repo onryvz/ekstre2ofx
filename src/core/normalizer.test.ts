@@ -70,7 +70,8 @@ describe('normalizer', () => {
       expect(ikea.date).toBe('2026-10-13');
       expect(ikea.notes).toContain('6. Taksit (Kalan: Son Taksit)');
       expect(ikea.notes).toContain('[İlk İşlem: 13.05.2026]');
-      expect(ikea.notes).toContain('[Kart: ...4775]');
+      // Primary card 4775 should NOT have card tag in notes
+      expect(ikea.notes).not.toContain('[Kart:');
       expect(ikea.isPayment).toBe(false);
 
       // 2. Refund (should be positive and shifted)
@@ -142,7 +143,7 @@ describe('normalizer', () => {
       const tx = result.transactions[0];
       expect(tx.cleanPayee).toBe('MELODİ RESTORANT/ANKARA');
       expect(tx.amount).toBe(-220.0);
-      expect(tx.notes).toBe('[Kart: ...4775]');
+      expect(tx.notes).toBe('');
       expect(tx.installmentInfo).toBeUndefined();
     });
   });

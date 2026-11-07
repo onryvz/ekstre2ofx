@@ -73,8 +73,10 @@ export function normalizeStatement(
         noteParts.push(`[İlk İşlem: ${raw.date}]`);
       }
     }
-    // Tag the specific card used (especially for virtual / ek cards)
-    noteParts.push(`[Kart: ...${card}]`);
+    // Tag the specific card used for virtual / ek cards only (primary card 4775 is omitted)
+    if (card !== '4775') {
+      noteParts.push(`[Kart: ...${card}]`);
+    }
 
     const notes = noteParts.join(' | ');
 
