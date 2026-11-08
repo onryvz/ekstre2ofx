@@ -10,6 +10,7 @@ import { extractZiraatPdf } from './adapters/ziraat/ziraat-extractor.js';
 import { exportToCsvFile } from './exporters/csv-exporter.js';
 import { exportToOfxFile } from './exporters/ofx-exporter.js';
 import { importToActual } from './importers/actual-api-importer.js';
+import { generateBaseFilename } from './core/filename-generator.js';
 import { ParseResult, StatementSummary } from './core/types.js';
 
 const program = new Command();
@@ -26,6 +27,7 @@ program
   .option('--import', 'Directly import transactions into Actual Budget via API', false)
   .option('--dry-run', 'Preview the Actual Budget import without making changes', false)
   .option('--account-id <id>', 'Actual Budget Account ID (optional, auto-detected if omitted)')
+  .option('--legacy-name', 'Use original file basename with .actual suffix', false)
   .action(async (filePathArg: string, options) => {
     try {
       const resolvedPath = path.resolve(process.cwd(), filePathArg);
@@ -81,9 +83,18 @@ program
         fs.mkdirSync(outDir, { recursive: true });
       }
 
-      const baseName = path.basename(resolvedPath, path.extname(resolvedPath));
-      const csvPath = path.join(outDir, `${baseName}.actual.csv`);
-      const ofxPath = path.join(outDir, `${baseName}.actual.ofx`);
+      const baseName = options.legacyName
+        ? `${path.basename(resolvedPath, path.extname(resolvedPath))}.actual`
+        : generateBaseFilename({
+            bankId: summary.bankId || detected.bankId,
+            accountType: summary.accountType || detected.accountType,
+            identifier: summary.accountNumber || detected.identifier,
+            statementDate: summary.statementDate || detected.statementDate,
+            transactions,
+          });
+
+      const csvPath = path.join(outDir, `${baseName}.csv`);
+      const ofxPath = path.join(outDir, `${baseName}.ofx`);
 
       // 4. Generate export files
       const format = options.format.toLowerCase();

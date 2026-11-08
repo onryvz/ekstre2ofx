@@ -40,7 +40,8 @@ This document is the primary onboarding guide for any AI agent or human develope
   - `VakifBankKrediKartiHesapOzeti 2.pdf` (November 2026, 4775): 98 tx, 207.018,74 TL spending, 0.00 TL diff.
   - `VakifBankKrediKartiHesapOzeti 7.pdf` (November 2026, 2853): 2 tx, 5.330,50 TL spending, 0.00 TL diff.
   - `VakifBankKrediKartiHesapOzeti 8.pdf` (November 2026, 0187 Troy): 26 tx, 27.900,82 TL spending, 0.00 TL diff.
-- **Automated Tests:** 61 Vitest tests across 10 test suites, all passing (`npm test`).
+- **Automated Tests:** 74 Vitest tests across 11 test suites, all passing (`npm test`).
+- **Standardized Export Naming:** `YYYY-MM_Banka_HesapNo` (e.g. `2026-11_VakifBank_KK_4775.ofx`, `2026-11_Ziraat_Bankkart_1040.ofx`, `2026-10_VakifBank_Vadesiz_1313194.ofx`).
 
 ---
 
@@ -69,6 +70,8 @@ actual-budget-project/
     │   ├── types.ts           # Data interfaces (DetectedDocument, ParsedTransaction, StatementSummary)
     │   ├── detector.ts        # Universal document detector (sniffs PDF/Excel to find bank & account)
     │   ├── detector.test.ts
+    │   ├── filename-generator.ts   # Standardized naming generator (YYYY-MM_Banka_HesapNo)
+    │   ├── filename-generator.test.ts
     │   ├── pdf-extractor.ts   # TSV coordinate extractor for VakıfBank credit cards
     │   ├── pdf-extractor.test.ts
     │   ├── normalizer.ts      # Payee cleaner, installment shift & deduplication

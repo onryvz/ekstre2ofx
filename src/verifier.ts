@@ -2,6 +2,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { parseTurkishAmount } from './core/pdf-extractor.js';
+import { detectDocument } from './core/detector.js';
+import { generateBaseFilename } from './core/filename-generator.js';
 
 interface ComparisonRow {
   metric: string;
@@ -175,9 +177,26 @@ export function verifyStatement(pdfPath: string): {
 } {
   const bank = extractBankOfficialTotals(pdfPath);
   const dir = path.dirname(pdfPath);
-  const baseName = path.basename(pdfPath, path.extname(pdfPath));
-  const csvPath = path.join(dir, `${baseName}.actual.csv`);
-  const ofxPath = path.join(dir, `${baseName}.actual.ofx`);
+  const detected = detectDocument(pdfPath);
+  const smartBase = generateBaseFilename({
+    bankId: detected.bankId,
+    accountType: detected.accountType,
+    identifier: detected.identifier,
+    statementDate: detected.statementDate,
+  });
+
+  let csvPath = path.join(dir, `${smartBase}.csv`);
+  let ofxPath = path.join(dir, `${smartBase}.ofx`);
+
+  if (!fs.existsSync(csvPath)) {
+    const baseName = path.basename(pdfPath, path.extname(pdfPath));
+    const legacyCsv = path.join(dir, `${baseName}.actual.csv`);
+    const legacyOfx = path.join(dir, `${baseName}.actual.ofx`);
+    if (fs.existsSync(legacyCsv)) {
+      csvPath = legacyCsv;
+      ofxPath = legacyOfx;
+    }
+  }
 
   if (!fs.existsSync(csvPath)) {
     throw new Error(`CSV dosyası bulunamadı: ${csvPath}. Lütfen önce 'npm start -- "${pdfPath}"' çalıştırın.`);

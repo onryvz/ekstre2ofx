@@ -165,7 +165,7 @@ export function extractVakifCheckingPdf(filePath: string): ParseResult {
     closingBalance,
     totalInflow,
     totalOutflow,
-    statementDate: endDate,
+    statementDate: startDate && endDate ? `${startDate} - ${endDate}` : endDate,
     cardTotals: {},
     totalSpending: totalOutflow,
     totalPayments: 0,

@@ -66,9 +66,9 @@ Desteklenen banka ve hesap tipleri:
 | `VakifBankKrediKartiHesapOzeti 2.pdf` | 06.11.2026 | 207.018,74 TL | 207.018,74 TL | **0,00 TL** | 159.280,11 TL | 159.280,11 TL | **0,00 TL** | 98 | 4 çift (8 işlem) | ✅ Doğrulandı |
 
 ### Birim & Uçtan Uca Testler
-- Toplam Test Dosyası: 10
-- Toplam Test: 61
-- Başarı Oranı: %100 (`10 passed`, `61 passed`)
+- Toplam Test Dosyası: 11
+- Toplam Test: 74
+- Başarı Oranı: %100 (`11 passed`, `74 passed`)
 - TypeScript Tip Denetimi: 0 hata (`tsc --noEmit` başarılı)
 
 ---

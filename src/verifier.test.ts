@@ -4,8 +4,8 @@ import { auditCsvFile, auditOfxFile, extractBankOfficialTotals, verifyStatement 
 
 describe('verifier module', () => {
   const samplePdf = path.resolve(__dirname, '../ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf');
-  const sampleCsv = path.resolve(__dirname, '../ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.actual.csv');
-  const sampleOfx = path.resolve(__dirname, '../ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.actual.ofx');
+  const sampleCsv = path.resolve(__dirname, '../ekstre örnekleri/2026-11_VakifBank_KK_4775.csv');
+  const sampleOfx = path.resolve(__dirname, '../ekstre örnekleri/2026-11_VakifBank_KK_4775.ofx');
 
   describe('extractBankOfficialTotals', () => {
     it('should extract correct bank official spending and debt from PDF', () => {
