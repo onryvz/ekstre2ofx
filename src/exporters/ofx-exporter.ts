@@ -40,8 +40,13 @@ export function generateOfx(
   const dtStart = dates.length > 0 ? formatOfxDate(dates[0]) : now;
   const dtEnd = dates.length > 0 ? formatOfxDate(dates[dates.length - 1]) : now;
 
-  const acctId = transactions[0]?.cardNumber || '4775';
-  const balance = summary?.periodDebt !== undefined ? (-Math.abs(summary.periodDebt)).toFixed(2) : '0.00';
+  const isChecking = summary?.accountType === 'checking';
+  const acctId = summary?.accountNumber || transactions[0]?.cardNumber || '4775';
+  const balance = isChecking
+    ? (summary?.closingBalance ?? 0).toFixed(2)
+    : summary?.periodDebt !== undefined
+    ? (-Math.abs(summary.periodDebt)).toFixed(2)
+    : '0.00';
 
   const txnBlocks: string[] = [];
 
@@ -67,6 +72,62 @@ export function generateOfx(
     );
   }
 
+  const accountMsgBlock = isChecking
+    ? [
+        '  <BANKMSGSRSV1>',
+        '    <STMTTRNRS>',
+        '      <TRNUID>1</TRNUID>',
+        '      <STATUS>',
+        '        <CODE>0</CODE>',
+        '        <SEVERITY>INFO</SEVERITY>',
+        '      </STATUS>',
+        '      <STMTRS>',
+        '        <CURDEF>TRY</CURDEF>',
+        '        <BANKACCTFROM>',
+        '          <BANKID>VAKIFBANK</BANKID>',
+        `          <ACCTID>${acctId}</ACCTID>`,
+        '          <ACCTTYPE>CHECKING</ACCTTYPE>',
+        '        </BANKACCTFROM>',
+        '        <BANKTRANLIST>',
+        `          <DTSTART>${dtStart}</DTSTART>`,
+        `          <DTEND>${dtEnd}</DTEND>`,
+        ...txnBlocks,
+        '        </BANKTRANLIST>',
+        '        <LEDGERBAL>',
+        `          <BALAMT>${balance}</BALAMT>`,
+        `          <DTASOF>${dtEnd}</DTASOF>`,
+        '        </LEDGERBAL>',
+        '      </STMTRS>',
+        '    </STMTTRNRS>',
+        '  </BANKMSGSRSV1>',
+      ]
+    : [
+        '  <CREDITCARDMSGSRSV1>',
+        '    <CCSTMTTRNRS>',
+        '      <TRNUID>1</TRNUID>',
+        '      <STATUS>',
+        '        <CODE>0</CODE>',
+        '        <SEVERITY>INFO</SEVERITY>',
+        '      </STATUS>',
+        '      <CCSTMTRS>',
+        '        <CURDEF>TRY</CURDEF>',
+        '        <CCACCTFROM>',
+        `          <ACCTID>${acctId}</ACCTID>`,
+        '        </CCACCTFROM>',
+        '        <BANKTRANLIST>',
+        `          <DTSTART>${dtStart}</DTSTART>`,
+        `          <DTEND>${dtEnd}</DTEND>`,
+        ...txnBlocks,
+        '        </BANKTRANLIST>',
+        '        <LEDGERBAL>',
+        `          <BALAMT>${balance}</BALAMT>`,
+        `          <DTASOF>${dtEnd}</DTASOF>`,
+        '        </LEDGERBAL>',
+        '      </CCSTMTRS>',
+        '    </CCSTMTTRNRS>',
+        '  </CREDITCARDMSGSRSV1>',
+      ];
+
   const ofxContent = [
     'OFXHEADER:100',
     'DATA:OFXSGML',
@@ -89,30 +150,7 @@ export function generateOfx(
     '      <LANGUAGE>TUR</LANGUAGE>',
     '    </SONRS>',
     '  </SIGNONMSGSRSV1>',
-    '  <CREDITCARDMSGSRSV1>',
-    '    <CCSTMTTRNRS>',
-    '      <TRNUID>1</TRNUID>',
-    '      <STATUS>',
-    '        <CODE>0</CODE>',
-    '        <SEVERITY>INFO</SEVERITY>',
-    '      </STATUS>',
-    '      <CCSTMTRS>',
-    '        <CURDEF>TRY</CURDEF>',
-    '        <CCACCTFROM>',
-    `          <ACCTID>${acctId}</ACCTID>`,
-    '        </CCACCTFROM>',
-    '        <BANKTRANLIST>',
-    `          <DTSTART>${dtStart}</DTSTART>`,
-    `          <DTEND>${dtEnd}</DTEND>`,
-    ...txnBlocks,
-    '        </BANKTRANLIST>',
-    '        <LEDGERBAL>',
-    `          <BALAMT>${balance}</BALAMT>`,
-    `          <DTASOF>${dtEnd}</DTASOF>`,
-    '        </LEDGERBAL>',
-    '      </CCSTMTRS>',
-    '    </CCSTMTTRNRS>',
-    '  </CREDITCARDMSGSRSV1>',
+    ...accountMsgBlock,
     '</OFX>',
     '',
   ].join('\r\n');

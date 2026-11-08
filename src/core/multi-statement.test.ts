@@ -5,12 +5,15 @@ import { execFileSync } from 'child_process';
 import { extractFromPdf, parseTurkishAmount } from './pdf-extractor.js';
 import { normalizeStatement } from './normalizer.js';
 
-describe('Multi-Statement 6-Month Verification', () => {
+describe('Multi-Statement VakifBank Credit Card Verification', () => {
   const dir = path.resolve(__dirname, '../../ekstre örnekleri');
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.pdf')).sort();
+  const files = fs
+    .readdirSync(dir)
+    .filter((f) => f.startsWith('VakifBankKrediKartiHesapOzeti') && f.endsWith('.pdf'))
+    .sort();
 
-  it('should find all 6 monthly statement PDFs in examples directory', () => {
-    expect(files.length).toBe(6);
+  it('should find all 8 VakifBank credit card statement PDFs in examples directory', () => {
+    expect(files.length).toBe(8);
   });
 
   for (const file of files) {

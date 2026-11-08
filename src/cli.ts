@@ -2,11 +2,15 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import { Command } from 'commander';
+import { detectDocument } from './core/detector.js';
 import { extractFromPdf } from './core/pdf-extractor.js';
 import { normalizeStatement } from './core/normalizer.js';
+import { extractVakifCheckingPdf } from './adapters/vakifbank-checking/checking-extractor.js';
+import { extractZiraatPdf } from './adapters/ziraat/ziraat-extractor.js';
 import { exportToCsvFile } from './exporters/csv-exporter.js';
 import { exportToOfxFile } from './exporters/ofx-exporter.js';
 import { importToActual } from './importers/actual-api-importer.js';
+import { ParseResult, StatementSummary } from './core/types.js';
 
 const program = new Command();
 
@@ -14,51 +18,74 @@ program
   .name('ekstre2actual')
   .description('Turkish Bank Statement Importer & Converter for Actual Budget')
   .version('1.0.0')
-  .argument('<pdfPath>', 'Path to the VakifBank statement PDF file')
-  .option('-o, --output-dir <dir>', 'Directory to save output files (defaults to PDF directory)')
+  .argument('<filePath>', 'Path to the statement PDF/Excel file')
+  .option('-o, --output-dir <dir>', 'Directory to save output files (defaults to input file directory)')
   .option('--format <format>', 'Export format: "both", "csv", or "ofx"', 'both')
-  .option('--skip-payments', 'Skip "ÖDEMENİZ İÇİN TEŞEKKÜRLER" payment transaction', false)
+  .option('--skip-payments', 'Skip payment/transfer transactions', false)
   .option('--keep-refund-pairs', 'Do not eliminate matching same-statement expense and refund pairs', false)
   .option('--import', 'Directly import transactions into Actual Budget via API', false)
   .option('--dry-run', 'Preview the Actual Budget import without making changes', false)
   .option('--account-id <id>', 'Actual Budget Account ID (optional, auto-detected if omitted)')
-  .action(async (pdfPathArg: string, options) => {
+  .action(async (filePathArg: string, options) => {
     try {
-      const resolvedPdfPath = path.resolve(process.cwd(), pdfPathArg);
-      if (!fs.existsSync(resolvedPdfPath)) {
-        console.error(`\x1b[31mHata: PDF dosyası bulunamadı: ${resolvedPdfPath}\x1b[0m`);
+      const resolvedPath = path.resolve(process.cwd(), filePathArg);
+      if (!fs.existsSync(resolvedPath)) {
+        console.error(`\x1b[31mHata: Dosya bulunamadı: ${resolvedPath}\x1b[0m`);
         process.exit(1);
       }
 
-      console.log(`\n📄 Ekstre okunuyor: \x1b[36m${path.basename(resolvedPdfPath)}\x1b[0m`);
+      console.log(`\n📄 Belge inceleniyor: \x1b[36m${path.basename(resolvedPath)}\x1b[0m`);
 
-      // 1. Extract raw data from PDF
-      const { rows, summary: rawSummary } = extractFromPdf(resolvedPdfPath);
-
-      // 2. Normalize and structure transactions
-      const { summary, transactions, eliminatedPairs } = normalizeStatement(
-        rows,
-        rawSummary,
-        { eliminateRefundPairs: !options.keepRefundPairs }
+      // 1. Detect bank and document type
+      const detected = detectDocument(resolvedPath);
+      console.log(
+        `🔍 Algılandı: \x1b[32m${detected.accountName || detected.bankId}\x1b[0m (${
+          detected.accountType === 'checking' ? 'Vadesiz Hesap' : 'Kredi Kartı'
+        })`
       );
 
-      // 3. Print statement summary in console
-      printSummary(summary, options.skipPayments, eliminatedPairs);
+      let parseResult: ParseResult;
 
-      // 4. Determine output paths
-      const pdfDir = options.outputDir
-        ? path.resolve(process.cwd(), options.outputDir)
-        : path.dirname(resolvedPdfPath);
-
-      if (!fs.existsSync(pdfDir)) {
-        fs.mkdirSync(pdfDir, { recursive: true });
+      // 2. Route to appropriate extractor
+      if (detected.bankId === 'vakifbank' && detected.accountType === 'checking') {
+        parseResult = extractVakifCheckingPdf(resolvedPath);
+        printCheckingSummary(parseResult.summary, options.skipPayments);
+      } else if (detected.bankId === 'vakifbank' && detected.accountType === 'credit_card') {
+        const { rows, summary: rawSummary } = extractFromPdf(resolvedPath);
+        const normalized = normalizeStatement(rows, rawSummary, {
+          eliminateRefundPairs: !options.keepRefundPairs,
+        });
+        parseResult = normalized;
+        printCreditCardSummary(
+          parseResult.summary,
+          options.skipPayments,
+          normalized.eliminatedPairs
+        );
+      } else if (detected.bankId === 'ziraat' && detected.accountType === 'credit_card') {
+        parseResult = extractZiraatPdf(resolvedPath);
+        printCreditCardSummary(parseResult.summary, options.skipPayments);
+      } else {
+        throw new Error(
+          `'${detected.bankId}' (${detected.accountType}) henüz desteklenmiyor. Geliştirme aşamasında.`
+        );
       }
 
-      const baseName = path.basename(resolvedPdfPath, path.extname(resolvedPdfPath));
-      const csvPath = path.join(pdfDir, `${baseName}.actual.csv`);
-      const ofxPath = path.join(pdfDir, `${baseName}.actual.ofx`);
+      const { summary, transactions } = parseResult;
 
-      // 5. Generate export files
+      // 3. Determine output paths
+      const outDir = options.outputDir
+        ? path.resolve(process.cwd(), options.outputDir)
+        : path.dirname(resolvedPath);
+
+      if (!fs.existsSync(outDir)) {
+        fs.mkdirSync(outDir, { recursive: true });
+      }
+
+      const baseName = path.basename(resolvedPath, path.extname(resolvedPath));
+      const csvPath = path.join(outDir, `${baseName}.actual.csv`);
+      const ofxPath = path.join(outDir, `${baseName}.actual.ofx`);
+
+      // 4. Generate export files
       const format = options.format.toLowerCase();
       if (format === 'csv' || format === 'both') {
         exportToCsvFile(csvPath, transactions, { skipPayments: options.skipPayments });
@@ -70,7 +97,7 @@ program
         console.log(`✅ OFX dosyası oluşturuldu: \x1b[32m${ofxPath}\x1b[0m`);
       }
 
-      // 6. Direct import via Actual API if requested
+      // 5. Direct import via Actual API if requested
       if (options.import || options.dryRun) {
         console.log('\n🔗 Actual Budget API bağlantısı kuruluyor...');
         const importRes = await importToActual(transactions, {
@@ -98,33 +125,93 @@ program
     }
   });
 
-function printSummary(
-  summary: ReturnType<typeof normalizeStatement>['summary'],
+function printCreditCardSummary(
+  summary: StatementSummary,
   skipPayments: boolean,
-  eliminatedPairs?: ReturnType<typeof normalizeStatement>['eliminatedPairs']
+  eliminatedPairs?: ParseResult['eliminatedPairs']
 ): void {
   console.log('\n' + '─'.repeat(55));
-  console.log(`📊 \x1b[1mEKSTRE ÖZETİ\x1b[0m`);
+  console.log(`📊 \x1b[1mKREDİ KARTI EKSTRE ÖZETİ\x1b[0m`);
   console.log('─'.repeat(55));
   if (summary.statementDate) console.log(`  Hesap Kesim Tarihi : ${summary.statementDate}`);
   if (summary.dueDate) console.log(`  Son Ödeme Tarihi   : ${summary.dueDate}`);
-  console.log(`  Dönem Borcu        : \x1b[33m${summary.periodDebt.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL\x1b[0m`);
-  if (summary.minPayment) console.log(`  Asgari Ödeme       : ${summary.minPayment.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`);
-  console.log(`  Dönem İçi Harcama  : \x1b[32m${summary.totalSpending.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL\x1b[0m`);
-  console.log(`  Ödemeler           : ${summary.totalPayments.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL ${skipPayments ? '\x1b[33m(aktarımdan hariç tutuldu)\x1b[0m' : ''}`);
+  if (summary.periodDebt !== undefined) {
+    console.log(
+      `  Dönem Borcu        : \x1b[33m${summary.periodDebt.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL\x1b[0m`
+    );
+  }
+  if (summary.minPayment) {
+    console.log(
+      `  Asgari Ödeme       : ${summary.minPayment.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`
+    );
+  }
+  if (summary.totalSpending !== undefined) {
+    console.log(
+      `  Dönem İçi Harcama  : \x1b[32m${summary.totalSpending.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL\x1b[0m`
+    );
+  }
+  if (summary.totalPayments !== undefined) {
+    console.log(
+      `  Ödemeler           : ${summary.totalPayments.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL ${
+        skipPayments ? '\x1b[33m(aktarımdan hariç tutuldu)\x1b[0m' : ''
+      }`
+    );
+  }
 
-  console.log(`\n  \x1b[1mKart Kırılımı:\x1b[0m`);
-  for (const [card, tot] of Object.entries(summary.cardTotals)) {
-    const label = card === '4775' ? 'Ana Kart (4775)' : `Ek/Sanal Kart (${card})`;
-    console.log(`    • ${label.padEnd(24)}: ${tot.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`);
+  if (summary.cardTotals && Object.keys(summary.cardTotals).length > 0) {
+    console.log(`\n  \x1b[1mKart Kırılımı:\x1b[0m`);
+    for (const [card, tot] of Object.entries(summary.cardTotals)) {
+      const label = card === '4775' ? 'Ana Kart (4775)' : `Ek/Sanal Kart (${card})`;
+      console.log(
+        `    • ${label.padEnd(24)}: ${tot.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`
+      );
+    }
   }
   console.log(`  Aktarılacak İşlem  : ${summary.transactionCount}`);
   if (eliminatedPairs && eliminatedPairs.length > 0) {
-    console.log(`  İptal/İade Çiftleri: \x1b[35m${eliminatedPairs.length} çift (${eliminatedPairs.length * 2} işlem elendi)\x1b[0m`);
+    console.log(
+      `  İptal/İade Çiftleri: \x1b[35m${eliminatedPairs.length} çift (${
+        eliminatedPairs.length * 2
+      } işlem elendi)\x1b[0m`
+    );
     for (const p of eliminatedPairs) {
-      console.log(`    ↳ Elenen: ${p.credit.cleanPayee} (${p.credit.amount.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL)`);
+      console.log(
+        `    ↳ Elenen: ${p.credit.cleanPayee} (${p.credit.amount.toLocaleString('tr-TR', {
+          minimumFractionDigits: 2,
+        })} TL)`
+      );
     }
   }
+  console.log('─'.repeat(55) + '\n');
+}
+
+function printCheckingSummary(summary: StatementSummary, skipPayments: boolean): void {
+  console.log('\n' + '─'.repeat(55));
+  console.log(`📊 \x1b[1mVADESİZ HESAP HAREKETLERİ ÖZETİ\x1b[0m`);
+  console.log('─'.repeat(55));
+  if (summary.accountNumber) console.log(`  Hesap No           : ${summary.accountNumber}`);
+  if (summary.statementDate) console.log(`  Dönem Bitiş Tarihi : ${summary.statementDate}`);
+  if (summary.openingBalance !== undefined) {
+    console.log(
+      `  Açılış Bakiyesi    : ${summary.openingBalance.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`
+    );
+  }
+  if (summary.totalInflow !== undefined) {
+    console.log(
+      `  Toplam Giriş (Gelir): \x1b[32m+${summary.totalInflow.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL\x1b[0m`
+    );
+  }
+  if (summary.totalOutflow !== undefined) {
+    console.log(
+      `  Toplam Çıkış (Gider): \x1b[31m-${summary.totalOutflow.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL\x1b[0m`
+    );
+  }
+  if (summary.closingBalance !== undefined) {
+    console.log(
+      `  Kapanış Bakiyesi   : \x1b[33m${summary.closingBalance.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL\x1b[0m`
+    );
+  }
+  console.log(`  Aktarılacak İşlem  : ${summary.transactionCount}`);
   console.log('─'.repeat(55) + '\n');
 }
 

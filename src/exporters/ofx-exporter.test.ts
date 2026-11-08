@@ -56,6 +56,36 @@ describe('ofx-exporter', () => {
       expect(ofx).toContain('<TRNAMT>159280.11</TRNAMT>');
       expect(ofx).toContain('<FITID>vb-test-2</FITID>');
     });
+
+    it('should generate valid checking account OFX when accountType is checking', () => {
+      const ofx = generateOfx(
+        [
+          {
+            date: '2026-10-08',
+            rawDescription: 'Ek Ödeme',
+            cleanPayee: 'DHMİ',
+            amount: 212.64,
+            cardNumber: '00158007301313194',
+            notes: '',
+            importedId: 'vb-chk-1',
+            isPayment: false,
+          },
+        ],
+        {
+          accountType: 'checking',
+          accountNumber: '00158007301313194',
+          closingBalance: 979.85,
+        }
+      );
+
+      expect(ofx).toContain('<BANKMSGSRSV1>');
+      expect(ofx).toContain('<BANKACCTFROM>');
+      expect(ofx).toContain('<BANKID>VAKIFBANK</BANKID>');
+      expect(ofx).toContain('<ACCTID>00158007301313194</ACCTID>');
+      expect(ofx).toContain('<ACCTTYPE>CHECKING</ACCTTYPE>');
+      expect(ofx).toContain('<BALAMT>979.85</BALAMT>');
+      expect(ofx).not.toContain('<CREDITCARDMSGSRSV1>');
+    });
   });
 
   describe('generateOfx - Edge Cases', () => {

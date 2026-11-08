@@ -2,6 +2,27 @@
  * Core type definitions for statement parsing, normalization, export, and import.
  */
 
+export type AccountType = 'credit_card' | 'checking';
+
+export type BankId =
+  | 'vakifbank'
+  | 'ziraat'
+  | 'on_dijital'
+  | 'teb'
+  | 'halkbank'
+  | 'unknown';
+
+export interface DetectedDocument {
+  bankId: BankId;
+  accountType: AccountType;
+  identifier?: string; // Card last 4 (e.g. "4775", "2853", "0187", "1040", "3055") or Account Number (e.g. "00158007301313194")
+  accountName?: string;
+  customerName?: string;
+  statementDate?: string;
+  confidence: number; // 0.0 to 1.0
+  format: 'pdf' | 'xlsx' | 'csv';
+}
+
 export interface RawParsedRow {
   page: number;
   top: number;
@@ -25,22 +46,34 @@ export interface ParsedTransaction {
   cleanPayee: string;
   amount: number; // Actual Budget convention: Outflows are negative (-220.00), Inflows/Payments are positive (+159280.11)
   installmentInfo?: InstallmentInfo;
-  cardNumber: string; // e.g. "4775", "2300", "2272"
+  cardNumber: string; // e.g. "4775", "2300", "2272" or account number for checking
   notes: string;
-  importedId: string; // Deterministic hash for deduplication in Actual Budget
-  isPayment: boolean; // True if this is "ÖDEMENİZ İÇİN TEŞEKKÜRLER"
+  importedId: string; // Deterministic hash or bank transaction ID for deduplication in Actual Budget
+  isPayment: boolean; // True if this is a payment / transfer
+  transactionType?: 'expense' | 'income' | 'transfer';
+  transferTarget?: string; // e.g. credit card target name/identifier if this is a card payment from checking
+  balanceAfter?: number; // Running balance after transaction (for checking accounts)
+  time?: string; // HH:MM if available
+  referenceNo?: string; // Bank unique transaction ID / dekont no
 }
 
 export interface StatementSummary {
-  periodDebt: number;
-  minPayment: number;
+  accountType?: AccountType;
+  bankId?: BankId;
+  periodDebt?: number;
+  minPayment?: number;
+  openingBalance?: number;
+  closingBalance?: number;
+  totalInflow?: number;
+  totalOutflow?: number;
   statementDate?: string;
   dueDate?: string;
   nextStatementDate?: string;
   nextDueDate?: string;
-  cardTotals: Record<string, number>;
-  totalSpending: number;
-  totalPayments: number;
+  accountNumber?: string;
+  cardTotals?: Record<string, number>;
+  totalSpending?: number;
+  totalPayments?: number;
   transactionCount: number;
 }
 
@@ -52,6 +85,8 @@ export interface ParseResult {
 
 export interface ExporterOptions {
   skipPayments?: boolean;
+  accountType?: AccountType;
+  accountNumber?: string;
 }
 
 export interface ActualImportOptions {

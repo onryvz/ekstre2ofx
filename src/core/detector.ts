@@ -1,0 +1,189 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { execFileSync } from 'child_process';
+import { DetectedDocument, BankId, AccountType } from './types.js';
+
+/**
+ * Universal Document Detector for ekstre2actual.
+ * Sniffs a file (PDF, XLSX, CSV) and automatically detects the bank,
+ * account type (credit card vs checking), and identifying number (card / account).
+ */
+
+export function detectDocument(filePath: string): DetectedDocument {
+  if (!fs.existsSync(filePath)) {
+    throw new Error(`Dosya bulunamadı: ${filePath}`);
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+
+  if (ext === '.xlsx' || ext === '.xls') {
+    return detectExcelDocument(filePath);
+  }
+
+  if (ext === '.pdf') {
+    return detectPdfDocument(filePath);
+  }
+
+  return {
+    bankId: 'unknown',
+    accountType: 'credit_card',
+    confidence: 0,
+    format: 'csv',
+  };
+}
+
+function detectPdfDocument(filePath: string): DetectedDocument {
+  let firstPageText = '';
+  try {
+    firstPageText = execFileSync(
+      'pdftotext',
+      ['-l', '1', '-layout', filePath, '-'],
+      { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }
+    );
+  } catch {
+    // If pdftotext fails, try reading full text
+    try {
+      firstPageText = execFileSync('pdftotext', ['-layout', filePath, '-'], {
+        encoding: 'utf-8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+    } catch {
+      return {
+        bankId: 'unknown',
+        accountType: 'credit_card',
+        confidence: 0,
+        format: 'pdf',
+      };
+    }
+  }
+
+  const text = firstPageText.toLowerCase();
+
+  // 1. VakıfBank Checking Account (Vadesiz TL Hesap Hareketleri)
+  if (
+    text.includes('hesap hareketleri') &&
+    (text.includes('vadesiz') || text.includes('vb müş') || text.includes('iban'))
+  ) {
+    const accMatch = firstPageText.match(/Hesap\s+No\s*:\s*([0-9]+)/i);
+    const ibanMatch = firstPageText.match(/IBAN\s*:\s*([A-Z0-9\s]+)/i);
+    const dateRangeMatch = firstPageText.match(/Tarih\s+Aralığı\s*:\s*([0-9.]+\s*-\s*[0-9.]+)/i);
+
+    return {
+      bankId: 'vakifbank',
+      accountType: 'checking',
+      identifier: accMatch ? accMatch[1].trim() : ibanMatch ? ibanMatch[1].replace(/\s+/g, '') : undefined,
+      accountName: 'VakıfBank Vadesiz TL',
+      statementDate: dateRangeMatch ? dateRangeMatch[1] : undefined,
+      confidence: 0.95,
+      format: 'pdf',
+    };
+  }
+
+  // 2. VakıfBank Credit Card (Kredi Kartı Hesap Özeti)
+  if (
+    text.includes('kredi kartı hesap özeti') &&
+    (text.includes('vakıfbank') || text.includes('vb müşteri no') || text.includes('worldcard'))
+  ) {
+    const cardMatch = firstPageText.match(/Kart\s+No\s*:\s*([0-9*]+)/i);
+    let cardLast4: string | undefined;
+    if (cardMatch) {
+      const clean = cardMatch[1].replace(/\s+/g, '');
+      cardLast4 = clean.slice(-4);
+    }
+
+    const cutDateMatch = firstPageText.match(/Hesap\s+Kesim\s+Tarihi\s*:\s*([0-9.]+)/i);
+
+    return {
+      bankId: 'vakifbank',
+      accountType: 'credit_card',
+      identifier: cardLast4,
+      accountName: cardLast4 ? `VakıfBank Kart (${cardLast4})` : 'VakıfBank Kredi Kartı',
+      statementDate: cutDateMatch ? cutDateMatch[1] : undefined,
+      confidence: 0.98,
+      format: 'pdf',
+    };
+  }
+
+  // 3. Ziraat Bankası Bankkart
+  if (
+    text.includes('bankkart') ||
+    text.includes('ziraat bankası') ||
+    (text.includes('bankkart lira') && text.includes('dönem borcu'))
+  ) {
+    // Card format: 5309-####-####-1040
+    const cardMatch = firstPageText.match(/([0-9]{4}[-#*]+([0-9]{4}))/);
+    let cardLast4: string | undefined;
+    if (cardMatch) {
+      cardLast4 = cardMatch[2];
+    }
+
+    const cutDateMatch = firstPageText.match(/Hesap\s+Kesim\s+Tarihi\s*:\s*([0-9/.]+)/i);
+
+    return {
+      bankId: 'ziraat',
+      accountType: 'credit_card',
+      identifier: cardLast4,
+      accountName: cardLast4 ? `Ziraat Bankkart (${cardLast4})` : 'Ziraat Bankkart',
+      statementDate: cutDateMatch ? cutDateMatch[1] : undefined,
+      confidence: 0.95,
+      format: 'pdf',
+    };
+  }
+
+  // 4. Burgan Bank ON Dijital
+  if (
+    text.includes('on dijital') ||
+    (text.includes('kredi kartı hesap özeti') && text.includes('burgan'))
+  ) {
+    // Card format: 5418 75** **** 3055
+    const cardMatch = firstPageText.match(/Kart\s+Numarası\s*:\s*([0-9*\s]+)/i);
+    let cardLast4: string | undefined;
+    if (cardMatch) {
+      const clean = cardMatch[1].replace(/\s+/g, '');
+      cardLast4 = clean.slice(-4);
+    }
+
+    const cutDateMatch = firstPageText.match(/Hesap\s+Kesim\s+Tarihi\s*:\s*([0-9/.]+)/i);
+
+    return {
+      bankId: 'on_dijital',
+      accountType: 'credit_card',
+      identifier: cardLast4,
+      accountName: cardLast4 ? `ON Dijital Kart (${cardLast4})` : 'ON Dijital Kredi Kartı',
+      statementDate: cutDateMatch ? cutDateMatch[1] : undefined,
+      confidence: 0.95,
+      format: 'pdf',
+    };
+  }
+
+  return {
+    bankId: 'unknown',
+    accountType: 'credit_card',
+    confidence: 0,
+    format: 'pdf',
+  };
+}
+
+function detectExcelDocument(filePath: string): DetectedDocument {
+  const baseName = path.basename(filePath);
+
+  // If filename matches VakıfBank account pattern (e.g. 00158007301313194.xlsx)
+  if (/^00158[0-9]+\.xlsx?$/i.test(baseName)) {
+    const accNumber = baseName.replace(/\.xlsx?$/i, '');
+    return {
+      bankId: 'vakifbank',
+      accountType: 'checking',
+      identifier: accNumber,
+      accountName: `VakıfBank Vadesiz (${accNumber.slice(-6)})`,
+      confidence: 0.9,
+      format: 'xlsx',
+    };
+  }
+
+  return {
+    bankId: 'unknown',
+    accountType: 'checking',
+    confidence: 0.1,
+    format: 'xlsx',
+  };
+}

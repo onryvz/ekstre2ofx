@@ -255,7 +255,11 @@ if (process.argv[1] && process.argv[1].endsWith('verifier.ts')) {
   let pdfFiles: string[] = [];
   if (fs.existsSync(targetPath)) {
     if (fs.statSync(targetPath).isDirectory()) {
-      pdfFiles = fs.readdirSync(targetPath).filter((f) => f.endsWith('.pdf')).map((f) => path.join(targetPath, f)).sort();
+      pdfFiles = fs
+        .readdirSync(targetPath)
+        .filter((f) => f.startsWith('VakifBankKrediKartiHesapOzeti') && f.endsWith('.pdf'))
+        .map((f) => path.join(targetPath, f))
+        .sort();
     } else {
       pdfFiles = [targetPath];
     }

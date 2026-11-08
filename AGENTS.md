@@ -28,15 +28,19 @@ This document is the primary onboarding guide for any AI agent or human develope
 
 ## 📍 Current Project Status (Where We Left Off)
 
-- **Status:** 🟢 **v1.0.0 Completed & 6-Month Dataset Fully Verified**
+- **Status:** 🟢 **v1.1.0 In Progress - Universal Detector, VakıfBank Checking & Ziraat Bankkart Completed**
 - **Verified Files in `ekstre örnekleri/`:**
-  - `VakifBankKrediKartiHesapOzeti 5.pdf` (June 2026): 66 tx, 129.426,08 TL spending, 0.00 TL diff (2 refund pairs eliminated).
-  - `VakifBankKrediKartiHesapOzeti 6.pdf` (July 2026): 73 tx, 140.279,74 TL spending, 0.00 TL diff (4 refund pairs eliminated).
-  - `VakifBankKrediKartiHesapOzeti 4.pdf` (August 2026): 94 tx, 142.719,85 TL spending, 0.00 TL diff (5 refund pairs eliminated).
-  - `VakifBankKrediKartiHesapOzeti 3.pdf` (September 2026): 85 tx, 189.720,05 TL spending, 0.00 TL diff (4 refund pairs eliminated).
-  - `VakifBankKrediKartiHesapOzeti.pdf` (October 2026): 63 tx, 159.180,11 TL spending, 0.00 TL diff (5 refund pairs eliminated).
-  - `VakifBankKrediKartiHesapOzeti 2.pdf` (November 2026): 98 tx, 207.018,74 TL spending, 0.00 TL diff (4 refund pairs eliminated).
-- **Automated Tests:** 38 Vitest tests across 7 test suites, all passing (`npm test`).
+  - `00158007301313194.pdf` (VakıfBank Vadesiz TL): 51 tx, +400.469,47 TL inflow, -399.520,53 TL outflow, closing balance 979,85 TL (0.00 TL diff). All 6 credit card payments identified as Transfers with card numbers.
+  - `Z261105CBKKMCP161289.pdf` (Ziraat Bankkart 1040/9469): 11 tx, 1.624,49 TL spending, 31.129,67 TL payment, 0.00 TL diff.
+  - `VakifBankKrediKartiHesapOzeti 5.pdf` (June 2026, 4775): 66 tx, 129.426,08 TL spending, 0.00 TL diff.
+  - `VakifBankKrediKartiHesapOzeti 6.pdf` (July 2026, 4775): 73 tx, 140.279,74 TL spending, 0.00 TL diff.
+  - `VakifBankKrediKartiHesapOzeti 4.pdf` (August 2026, 4775): 94 tx, 142.719,85 TL spending, 0.00 TL diff.
+  - `VakifBankKrediKartiHesapOzeti 3.pdf` (September 2026, 4775): 85 tx, 189.720,05 TL spending, 0.00 TL diff.
+  - `VakifBankKrediKartiHesapOzeti.pdf` (October 2026, 4775): 63 tx, 159.180,11 TL spending, 0.00 TL diff.
+  - `VakifBankKrediKartiHesapOzeti 2.pdf` (November 2026, 4775): 98 tx, 207.018,74 TL spending, 0.00 TL diff.
+  - `VakifBankKrediKartiHesapOzeti 7.pdf` (November 2026, 2853): 2 tx, 5.330,50 TL spending, 0.00 TL diff.
+  - `VakifBankKrediKartiHesapOzeti 8.pdf` (November 2026, 0187 Troy): 26 tx, 27.900,82 TL spending, 0.00 TL diff.
+- **Automated Tests:** 61 Vitest tests across 10 test suites, all passing (`npm test`).
 
 ---
 
@@ -55,24 +59,34 @@ actual-budget-project/
 │   ├── README.md              # Automator Quick Action setup guide
 │   ├── convert-to-ofx.sh      # Single-click OFX generation with notification
 │   └── import-to-actual.sh    # Single-click direct Actual Budget API import
-├── ekstre örnekleri/          # 6 months of sample VakıfBank statement PDFs
-│   ├── *.pdf                  # Statement PDFs
+├── ekstre örnekleri/          # Sample statement PDFs & checking accounts
+│   ├── *.pdf                  # Statement PDFs (VakıfBank, Ziraat, ON Dijital)
 │   ├── *.actual.csv           # Generated CSV outputs
 │   └── *.actual.ofx           # Generated OFX outputs
 └── src/
-    ├── cli.ts                 # CLI entrypoint (Commander.js)
+    ├── cli.ts                 # CLI entrypoint with auto-detector routing
     ├── core/
-    │   ├── types.ts           # Data interfaces (ParsedTransaction, StatementSummary)
-    │   ├── pdf-extractor.ts   # TSV coordinate extractor (pdftotext -tsv)
+    │   ├── types.ts           # Data interfaces (DetectedDocument, ParsedTransaction, StatementSummary)
+    │   ├── detector.ts        # Universal document detector (sniffs PDF/Excel to find bank & account)
+    │   ├── detector.test.ts
+    │   ├── pdf-extractor.ts   # TSV coordinate extractor for VakıfBank credit cards
     │   ├── pdf-extractor.test.ts
-    │   ├── normalizer.ts      # Payee cleaner, installment & card note builder, deduplication hash
+    │   ├── normalizer.ts      # Payee cleaner, installment shift & deduplication
     │   ├── normalizer.test.ts
-    │   └── multi-statement.test.ts # E2E test verifying all 6 real PDFs against bank totals
+    │   └── multi-statement.test.ts # E2E test verifying all 8 VakıfBank PDFs against bank totals
+    ├── adapters/
+    │   └── vakifbank-checking/
+    │       ├── checking-extractor.ts      # Coordinate-based extractor for VakıfBank Checking Account
+    │       ├── checking-extractor.test.ts # 51 tx test + 979,85 TL closing balance audit
+    │       └── payee-cleaner.ts           # FAST, salary, and card payment transfer detection
     ├── exporters/
     │   ├── csv-exporter.ts    # RFC 4180 CSV builder with UTF-8 BOM
     │   ├── csv-exporter.test.ts
-    │   ├── ofx-exporter.ts    # OFX 1.02 SGML credit card statement builder
+    │   ├── ofx-exporter.ts    # OFX 1.02 SGML builder (supports both CREDITCARD and CHECKING)
     │   └── ofx-exporter.test.ts
+    └── importers/
+        ├── actual-api-importer.ts # @actual-app/api connector with account auto-detection & dry-run
+        └── actual-api-importer.test.ts
     └── importers/
         ├── actual-api-importer.ts # @actual-app/api connector with account auto-detection & dry-run
         └── actual-api-importer.test.ts
