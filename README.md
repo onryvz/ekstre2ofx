@@ -1,6 +1,7 @@
-# Actual Budget VakıfBank Ekstre İçe Aktarma Aracı (Statement Importer)
+# ekstre2actual 💳 ➔ 📊
 
-VakıfBank kredi kartı hesap özeti (ekstre) PDF dosyalarını otomatik olarak ayrıştırıp [Actual Budget](https://actualbudget.com/) ile uyumlu **CSV** ve **OFX** formatlarına dönüştüren, ayrıca istenirse doğrudan Actual Budget API üzerinden içeri aktaran CLI aracı.
+> **Turkish Bank Statement Importer & Converter for Actual Budget**  
+> Türk bankalarının kredi kartı ve hesap özeti (ekstre) PDF dosyalarını otomatik ayrıştırıp [Actual Budget](https://actualbudget.com/) ile uyumlu **OFX** ve **CSV** formatlarına dönüştüren veya doğrudan API ile içeri aktaran otomasyon aracı.
 
 👉 **[📊 Proje Durumu (STATUS.md)](./STATUS.md)** | **[🧭 Yol Haritası (ROADMAP.md)](./ROADMAP.md)**
 

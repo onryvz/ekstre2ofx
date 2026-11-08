@@ -1,6 +1,6 @@
-# AGENTS.md - Developer & AI Assistant Guide
+# AGENTS.md - Developer & AI Assistant Guide (ekstre2actual)
 
-This document is the primary onboarding guide for any AI agent or human developer working on this project. It describes the project purpose, architecture, current status, verified datasets, critical constraints, and next steps so you can seamlessly pick up where we left off.
+This document is the primary onboarding guide for any AI agent or human developer working on **ekstre2actual**. It describes the project purpose, architecture, current status, verified datasets, critical constraints, and next steps so you can seamlessly pick up where we left off.
 
 ---
 

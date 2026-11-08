@@ -1,11 +1,11 @@
 {
-  "name": "actual-statement-importer",
+  "name": "ekstre2actual",
   "version": "1.0.0",
-  "description": "VakifBank Credit Card Statement Importer for Actual Budget",
+  "description": "Turkish Bank Statement Importer & Converter for Actual Budget",
   "type": "module",
   "main": "src/cli.ts",
   "bin": {
-    "actual-importer": "src/cli.ts"
+    "ekstre2actual": "src/cli.ts"
   },
   "scripts": {
     "start": "tsx src/cli.ts",

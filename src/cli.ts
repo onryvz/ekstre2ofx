@@ -11,8 +11,8 @@ import { importToActual } from './importers/actual-api-importer.js';
 const program = new Command();
 
 program
-  .name('actual-importer')
-  .description('VakifBank Credit Card Statement Importer for Actual Budget')
+  .name('ekstre2actual')
+  .description('Turkish Bank Statement Importer & Converter for Actual Budget')
   .version('1.0.0')
   .argument('<pdfPath>', 'Path to the VakifBank statement PDF file')
   .option('-o, --output-dir <dir>', 'Directory to save output files (defaults to PDF directory)')

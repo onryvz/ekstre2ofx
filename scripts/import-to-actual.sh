@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# Actual Budget Statement Importer - Direct API Import Action
+# ekstre2actual - Direct API Import Action
 # Directly imports transactions into Actual Budget and sends a notification.
 # ==============================================================================
 
@@ -55,7 +55,7 @@ for FILE in "$@"; do
 
   if [ $? -eq 0 ]; then
     SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
-    osascript -e "display notification \"Actual Budget'a başarıyla aktarıldı: $BASE_NAME\" with title \"Actual Budget Importer\" sound name \"Glass\""
+    osascript -e "display notification \"Actual Budget'a başarıyla aktarıldı: $BASE_NAME\" with title \"ekstre2actual\" sound name \"Glass\""
   else
     FAIL_COUNT=$((FAIL_COUNT + 1))
     osascript -e "display alert \"Hata: Actual aktarımı başarısız.\" message \"$BASE_NAME işlenirken bir sorun oluştu.\""

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# Actual Budget Statement Importer - macOS Quick Action / CLI Helper
+# ekstre2actual - macOS Quick Action / CLI Helper
 # Converts given PDF statement(s) into OFX 1.02 format and sends a notification.
 # ==============================================================================
 
@@ -50,13 +50,13 @@ for FILE in "$@"; do
   BASE_NAME="$(basename "$FILE")"
   echo "Dönüştürülüyor: $BASE_NAME"
 
-  # Run actual-importer producing OFX
+  # Run ekstre2actual producing OFX
   npm --prefix "$PROJECT_DIR" start -- "$FILE" --format ofx
 
   if [ $? -eq 0 ]; then
     SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
     # Send macOS native notification banner
-    osascript -e "display notification \"OFX başarıyla oluşturuldu: $BASE_NAME\" with title \"Actual Budget Importer\" sound name \"Glass\""
+    osascript -e "display notification \"OFX başarıyla oluşturuldu: $BASE_NAME\" with title \"ekstre2actual\" sound name \"Glass\""
   else
     FAIL_COUNT=$((FAIL_COUNT + 1))
     osascript -e "display alert \"Hata: Ekstre dönüştürülemedi.\" message \"$BASE_NAME işlenirken bir sorun oluştu.\""

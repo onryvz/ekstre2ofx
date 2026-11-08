@@ -1,4 +1,4 @@
-# Proje Durumu (Project Status)
+# Proje Durumu: ekstre2actual (Project Status)
 
 **Sürüm:** `v1.0.0`  
 **Son Güncelleme:** Kasım 2026  
