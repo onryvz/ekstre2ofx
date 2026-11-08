@@ -8,6 +8,7 @@ import { normalizeStatement } from './core/normalizer.js';
 import { extractVakifCheckingPdf } from './adapters/vakifbank-checking/checking-extractor.js';
 import { extractZiraatPdf } from './adapters/ziraat/ziraat-extractor.js';
 import { extractTebPdf } from './adapters/teb/teb-extractor.js';
+import { extractOnPdf } from './adapters/on-dijital/on-extractor.js';
 import { exportToCsvFile } from './exporters/csv-exporter.js';
 import { exportToOfxFile } from './exporters/ofx-exporter.js';
 import { importToActual } from './importers/actual-api-importer.js';
@@ -69,6 +70,9 @@ program
         printCreditCardSummary(parseResult.summary, options.skipPayments);
       } else if (detected.bankId === 'teb' && detected.accountType === 'credit_card') {
         parseResult = extractTebPdf(resolvedPath);
+        printCreditCardSummary(parseResult.summary, options.skipPayments);
+      } else if (detected.bankId === 'on_dijital' && detected.accountType === 'credit_card') {
+        parseResult = extractOnPdf(resolvedPath);
         printCreditCardSummary(parseResult.summary, options.skipPayments);
       } else {
         throw new Error(

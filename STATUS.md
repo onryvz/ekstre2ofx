@@ -14,6 +14,7 @@ Desteklenen banka ve hesap tipleri:
 - **VakıfBank Vadesiz TL Hesap Hareketleri** (PDF / Excel - 51 işlem, virman/FAST temizleme, transfer etiketleme)
 - **Ziraat Bankkart** (1040 ana kart / 9469 sanal kart - temiz payee ve işlem notu)
 - **CEPTETEB Dijital Kredi Kartı** (7433 ana kart / 2464 sanal kart - taksit ve ilk işlem tarihi ayrıştırma)
+- **Burgan Bank ON Dijital Kredi Kartı** (3055 ana kart / 4000 sanal kart - kampanya iadesi, sanal kart etiketleme, Moka yetkilendirme iptal/iade çifti eleme)
 
 ---
 
@@ -65,11 +66,17 @@ Desteklenen banka ve hesap tipleri:
 | `VakifBankKrediKartiHesapOzeti 3.pdf` | 05.09.2026 | 189.720,05 TL | 189.720,05 TL | **0,00 TL** | 140.080,10 TL | 140.080,10 TL | **0,00 TL** | 85 | 4 çift (8 işlem) | ✅ Doğrulandı |
 | `VakifBankKrediKartiHesapOzeti.pdf` | 05.10.2026 | 159.180,11 TL | 159.180,11 TL | **0,00 TL** | 192.259,80 TL | 192.259,80 TL | **0,00 TL** | 63 | 5 çift (10 işlem) | ✅ Doğrulandı |
 | `VakifBankKrediKartiHesapOzeti 2.pdf` | 06.11.2026 | 207.018,74 TL | 207.018,74 TL | **0,00 TL** | 159.280,11 TL | 159.280,11 TL | **0,00 TL** | 98 | 4 çift (8 işlem) | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 7.pdf` | 06.11.2026 | 5.330,50 TL | 5.330,50 TL | **0,00 TL** | 0,00 TL | 0,00 TL | **0,00 TL** | 2 | - | ✅ Doğrulandı |
+| `VakifBankKrediKartiHesapOzeti 8.pdf` | 06.11.2026 | 27.900,82 TL | 27.900,82 TL | **0,00 TL** | 0,00 TL | 0,00 TL | **0,00 TL** | 26 | - | ✅ Doğrulandı |
+| `00158007301313194.pdf` (Vakıf Vadesiz) | 16.10.2026 | - | Giriş: 400.469,47 TL | **0,00 TL** | - | Çıkış: 399.520,53 TL | **0,00 TL** | 51 | Kapanış: 979,85 TL | ✅ Doğrulandı |
+| `BKK_20261006_H_TL_19978639.PDF` (CEPTETEB) | 06.10.2026 | 10.617,51 TL | 10.617,51 TL | **0,00 TL** | 10.617,52 TL | 10.617,52 TL | **0,00 TL** | 3 | - | ✅ Doğrulandı |
+| `Z261105CBKKMCP161289.pdf` (Ziraat Bankkart) | 05.11.2026 | 1.624,49 TL | 1.624,49 TL | **0,00 TL** | 31.129,67 TL | 31.129,67 TL | **0,00 TL** | 11 | - | ✅ Doğrulandı |
+| `Kredi Kartı Hesap Özeti.pdf` (Burgan ON Dijital) | 07.11.2026 | 119,99 TL | 119,99 TL | **0,00 TL** | 119,99 TL | 119,99 TL | **0,00 TL** | 3 | 1 çift (2 işlem) | ✅ Doğrulandı |
 
 ### Birim & Uçtan Uca Testler
-- Toplam Test Dosyası: 12
-- Toplam Test: 85
-- Başarı Oranı: %100 (`12 passed`, `85 passed`)
+- Toplam Test Dosyası: 13
+- Toplam Test: 96
+- Başarı Oranı: %100 (`13 passed`, `96 passed`)
 - TypeScript Tip Denetimi: 0 hata (`tsc --noEmit` başarılı)
 
 ---

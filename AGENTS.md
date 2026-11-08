@@ -28,11 +28,12 @@ This document is the primary onboarding guide for any AI agent or human develope
 
 ## 📍 Current Project Status (Where We Left Off)
 
-- **Status:** 🟢 **v1.1.0 In Progress - Universal Detector, VakıfBank Checking & Ziraat Bankkart Completed**
+- **Status:** 🟢 **v1.1.0 In Progress - Universal Detector, VakıfBank, Ziraat, CEPTETEB & Burgan ON Dijital Completed**
 - **Verified Files in `ekstre örnekleri/`:**
   - `00158007301313194.pdf` (VakıfBank Vadesiz TL): 51 tx, +400.469,47 TL inflow, -399.520,53 TL outflow, closing balance 979,85 TL (0.00 TL diff). All 6 credit card payments identified as Transfers with card numbers.
   - `BKK_20261006_H_TL_19978639.PDF` (CEPTETEB 7433/2464): 3 tx, 10.617,51 TL spending, 10.617,52 TL payment, 0.00 TL diff.
   - `Z261105CBKKMCP161289.pdf` (Ziraat Bankkart 1040/9469): 11 tx, 1.624,49 TL spending, 31.129,67 TL payment, 0.00 TL diff.
+  - `Kredi Kartı Hesap Özeti.pdf` (Burgan Bank ON Dijital 3055/4000): 3 tx, 119,99 TL spending, 119,99 TL payment, 0.00 TL diff.
   - `VakifBankKrediKartiHesapOzeti 5.pdf` (June 2026, 4775): 66 tx, 129.426,08 TL spending, 0.00 TL diff.
   - `VakifBankKrediKartiHesapOzeti 6.pdf` (July 2026, 4775): 73 tx, 140.279,74 TL spending, 0.00 TL diff.
   - `VakifBankKrediKartiHesapOzeti 4.pdf` (August 2026, 4775): 94 tx, 142.719,85 TL spending, 0.00 TL diff.
@@ -41,8 +42,8 @@ This document is the primary onboarding guide for any AI agent or human develope
   - `VakifBankKrediKartiHesapOzeti 2.pdf` (November 2026, 4775): 98 tx, 207.018,74 TL spending, 0.00 TL diff.
   - `VakifBankKrediKartiHesapOzeti 7.pdf` (November 2026, 2853): 2 tx, 5.330,50 TL spending, 0.00 TL diff.
   - `VakifBankKrediKartiHesapOzeti 8.pdf` (November 2026, 0187 Troy): 26 tx, 27.900,82 TL spending, 0.00 TL diff.
-- **Automated Tests:** 85 Vitest tests across 12 test suites, all passing (`npm test`).
-- **Standardized Export Naming:** `YYYY-MM_Banka_HesapNo` (e.g. `2026-11_VakifBank_KK_4775.ofx`, `2026-11_Ziraat_Bankkart_1040.ofx`, `2026-10_VakifBank_Vadesiz_1313194.ofx`).
+- **Automated Tests:** 96 Vitest tests across 13 test suites, all passing (`npm test`).
+- **Standardized Export Naming:** `YYYY-MM_Banka_HesapNo` (e.g. `2026-11_VakifBank_KK_4775.ofx`, `2026-11_Ziraat_Bankkart_1040.ofx`, `2026-10_CEPTETEB_KK_7433.ofx`, `2026-11_ONDijital_KK_3055.ofx`, `2026-10_VakifBank_Vadesiz_1313194.ofx`).
 
 ---
 
@@ -79,18 +80,24 @@ actual-budget-project/
     │   ├── normalizer.test.ts
     │   └── multi-statement.test.ts # E2E test verifying all 8 VakıfBank PDFs against bank totals
     ├── adapters/
-    │   └── vakifbank-checking/
-    │       ├── checking-extractor.ts      # Coordinate-based extractor for VakıfBank Checking Account
-    │       ├── checking-extractor.test.ts # 51 tx test + 979,85 TL closing balance audit
-    │       └── payee-cleaner.ts           # FAST, salary, and card payment transfer detection
+    │   ├── vakifbank-checking/
+    │   │   ├── checking-extractor.ts      # Coordinate-based extractor for VakıfBank Checking Account
+    │   │   ├── checking-extractor.test.ts # 51 tx test + 979,85 TL closing balance audit
+    │   │   └── payee-cleaner.ts           # FAST, salary, and card payment transfer detection
+    │   ├── ziraat/
+    │   │   ├── ziraat-extractor.ts        # Ziraat Bankkart coordinate extractor
+    │   │   └── ziraat-extractor.test.ts
+    │   ├── teb/
+    │   │   ├── teb-extractor.ts           # CEPTETEB coordinate extractor
+    │   │   └── teb-extractor.test.ts
+    │   └── on-dijital/
+    │       ├── on-extractor.ts            # Burgan Bank ON Dijital coordinate extractor
+    │       └── on-extractor.test.ts
     ├── exporters/
     │   ├── csv-exporter.ts    # RFC 4180 CSV builder with UTF-8 BOM
     │   ├── csv-exporter.test.ts
     │   ├── ofx-exporter.ts    # OFX 1.02 SGML builder (supports both CREDITCARD and CHECKING)
     │   └── ofx-exporter.test.ts
-    └── importers/
-        ├── actual-api-importer.ts # @actual-app/api connector with account auto-detection & dry-run
-        └── actual-api-importer.test.ts
     └── importers/
         ├── actual-api-importer.ts # @actual-app/api connector with account auto-detection & dry-run
         └── actual-api-importer.test.ts
