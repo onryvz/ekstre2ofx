@@ -58,6 +58,14 @@ describe('detector module', () => {
     expect(doc.confidence).toBeGreaterThan(0.9);
   });
 
+  it('should detect CEPTETEB Digital Credit Card PDF', () => {
+    const doc = detectDocument(path.join(dir, 'BKK_20261006_H_TL_19978639.PDF'));
+    expect(doc.bankId).toBe('teb');
+    expect(doc.accountType).toBe('credit_card');
+    expect(doc.identifier).toBe('7433');
+    expect(doc.confidence).toBeGreaterThan(0.9);
+  });
+
   it('should throw error for non-existent file', () => {
     expect(() => detectDocument('/non/existent/file.pdf')).toThrow('Dosya bulunamadı');
   });

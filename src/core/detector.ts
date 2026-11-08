@@ -130,7 +130,32 @@ function detectPdfDocument(filePath: string): DetectedDocument {
     };
   }
 
-  // 4. Burgan Bank ON Dijital
+  // 4. CEPTETEB / Türk Ekonomi Bankası (TEB)
+  if (
+    text.includes('cepteteb') ||
+    text.includes('türk ekonomi bankası') ||
+    text.includes('teb.com.tr')
+  ) {
+    const cardMatch = firstPageText.match(/Kart\s+Numarası\s+([0-9*]+)/i);
+    let cardLast4: string | undefined;
+    if (cardMatch) {
+      cardLast4 = cardMatch[1].slice(-4);
+    }
+
+    const cutDateMatch = firstPageText.match(/Hesap\s+Kesim\s+Tarihi\s+([0-9/.]+)/i);
+
+    return {
+      bankId: 'teb',
+      accountType: 'credit_card',
+      identifier: cardLast4,
+      accountName: cardLast4 ? `CEPTETEB (${cardLast4})` : 'CEPTETEB Kredi Kartı',
+      statementDate: cutDateMatch ? cutDateMatch[1] : undefined,
+      confidence: 0.95,
+      format: 'pdf',
+    };
+  }
+
+  // 5. Burgan Bank ON Dijital
   if (
     text.includes('on dijital') ||
     (text.includes('kredi kartı hesap özeti') && text.includes('burgan'))

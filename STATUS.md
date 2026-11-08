@@ -13,6 +13,7 @@ Desteklenen banka ve hesap tipleri:
 - **VakıfBank Kredi Kartı** (Ana kart 4775, 2853, 0187 Troy ve bağlı ek/sanal kartlar)
 - **VakıfBank Vadesiz TL Hesap Hareketleri** (PDF / Excel - 51 işlem, virman/FAST temizleme, transfer etiketleme)
 - **Ziraat Bankkart** (1040 ana kart / 9469 sanal kart - temiz payee ve işlem notu)
+- **CEPTETEB Dijital Kredi Kartı** (7433 ana kart / 2464 sanal kart - taksit ve ilk işlem tarihi ayrıştırma)
 
 ---
 
@@ -66,9 +67,9 @@ Desteklenen banka ve hesap tipleri:
 | `VakifBankKrediKartiHesapOzeti 2.pdf` | 06.11.2026 | 207.018,74 TL | 207.018,74 TL | **0,00 TL** | 159.280,11 TL | 159.280,11 TL | **0,00 TL** | 98 | 4 çift (8 işlem) | ✅ Doğrulandı |
 
 ### Birim & Uçtan Uca Testler
-- Toplam Test Dosyası: 11
-- Toplam Test: 74
-- Başarı Oranı: %100 (`11 passed`, `74 passed`)
+- Toplam Test Dosyası: 12
+- Toplam Test: 85
+- Başarı Oranı: %100 (`12 passed`, `85 passed`)
 - TypeScript Tip Denetimi: 0 hata (`tsc --noEmit` başarılı)
 
 ---
