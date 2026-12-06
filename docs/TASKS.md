@@ -26,7 +26,23 @@
 
 ---
 
-## 🎯 Aktif / Sıradaki Faz: Faz 3 — Tanımlanamayan Ekstre Bildirimi, Arkadaş Katkı Linki & Onaylı Relay
+## ✅ Tamamlanan Görev: Garanti BBVA Bonus Card Adaptörü
+
+- [x] **Görev G.1:** `docs/SPEC.md` Garanti BBVA spesifikasyonu onaylandı ve `feature/garanti-adapter` dalı açıldı.
+- [x] **Görev G.2:** `src/adapters/garanti/garanti-extractor.ts` (Türkçe ay adlı tarih, saf Bonus satırı eleme, taksit/sanal kart etiketleme) ve `detector.ts` / `cli.ts` / `browser-pipeline.ts` entegrasyonu tamamlandı.
+- [x] **Görev G.3:** Birim, sentetik PDF ve yerel `7946662318217569278Belge.pdf` doğrulaması geçti (`0.00 TL` fark).
+
+---
+
+## ✅ Tamamlanan Görev: Kuveyt Türk Sağlam Kart Adaptörü
+
+- [x] **Görev K.1:** `docs/SPEC.md` Kuveyt Türk spesifikasyonu onaylandı ve `feature/kuveyt-adapter` dalı açıldı.
+- [x] **Görev K.2:** `src/adapters/kuveyt/kuveyt-extractor.ts` (+29 font çözücü, koordinat ayrıştırıcı, taksit/kart etiketleme) ve `detector.ts` / `cli.ts` / `browser-pipeline.ts` entegrasyonu tamamlandı.
+- [x] **Görev K.3:** Birim, sentetik PDF ve yerel `02-KuveytSağlam.pdf` doğrulaması geçti (`0.00 TL` fark).
+
+---
+
+## 🎯 Sıradaki Faz: Faz 3 — Tanımlanamayan Ekstre Bildirimi, Arkadaş Katkı Linki & Onaylı Relay
 
 - [ ] **Görev 3.1:** Faz 3 Keşif Mülakatı & Spec-Gate Onayı (`?katki=1` linki ve Cloudflare Worker -> Telegram/R2 relay mimarisi).
 - [ ] **Görev 3.2:** Açık kullanıcı onaylı "Geliştiriciye Gönder" istemci + relay entegrasyonu.

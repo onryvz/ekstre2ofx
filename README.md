@@ -15,6 +15,8 @@
 - **CEPTETEB Dijital Kredi Kartı**
 - **Burgan Bank ON Dijital Kredi Kartı**
 - **MoneyPay Hesap Dökümü**
+- **Kuveyt Türk Sağlam Kart**
+- **Garanti BBVA Bonus Card**
 
 ---
 

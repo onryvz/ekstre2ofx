@@ -11,6 +11,8 @@ import { extractZiraatPdf } from '../adapters/ziraat/ziraat-extractor.js';
 import { extractTebPdf } from '../adapters/teb/teb-extractor.js';
 import { extractOnPdf } from '../adapters/on-dijital/on-extractor.js';
 import { extractMoneyPayPdf } from '../adapters/moneypay/moneypay-extractor.js';
+import { extractKuveytPdf } from '../adapters/kuveyt/kuveyt-extractor.js';
+import { extractGarantiPdf } from '../adapters/garanti/garanti-extractor.js';
 import { generateOfx } from '../exporters/ofx-exporter.js';
 import { generateCsv } from '../exporters/csv-exporter.js';
 
@@ -191,5 +193,57 @@ describe('Synthetic Cross-Platform Adapter Suite (Pure-JS pdfjs-dist)', () => {
     expect(res.transactions[0].cleanPayee).toBe('Ornek Market');
     expect(res.transactions[0].amount).toBe(-150);
     expect(res.transactions[0].importedId).toBe('mp-1234567890');
+  });
+
+  it('detects and parses synthetic Kuveyt Türk Sağlam Kart PDF', async () => {
+    const pdfPath = path.join(tmpDir, 'kuveyt.pdf');
+    await createSyntheticPdf(pdfPath, [
+      { text: 'www.kuveytturk.com.tr', x: 50, top: 50 },
+      { text: 'Kart No / Card Number  9792********4444', x: 50, top: 70 },
+      { text: 'Statement Issue Date  08/02/2026', x: 50, top: 85 },
+      { text: 'Your Current Debt  1,200.00 TL', x: 50, top: 100 },
+      { text: '4444 ile yapilan islemler', x: 100, top: 210 },
+      { text: '01/02/2026', x: 35, top: 250 },
+      { text: 'ORNEK MAGAZA TR', x: 95, top: 250 },
+      { text: '1,200.00 TL', x: 470, top: 250 },
+    ]);
+
+    const detected = await detectDocument(pdfPath);
+    expect(detected.bankId).toBe('kuveyt');
+    expect(detected.identifier).toBe('4444');
+
+    const res = await extractKuveytPdf(pdfPath);
+    expect(res.transactions).toHaveLength(1);
+    expect(res.transactions[0].cleanPayee).toBe('ORNEK MAGAZA');
+    expect(res.transactions[0].amount).toBe(-1200);
+    expect(res.transactions[0].importedId).toMatch(/^kt-[a-f0-9]{16}$/);
+  });
+
+  it('detects and parses synthetic Garanti Bonus PDF', async () => {
+    const pdfPath = path.join(tmpDir, 'garanti.pdf');
+    await createSyntheticPdf(pdfPath, [
+      { text: 'www.garantibbva.com.tr', x: 50, top: 50 },
+      { text: 'Kart Numarasi  5549 60** **** 7777', x: 50, top: 70 },
+      { text: 'Hesap Kesim Tarihi  1 Aralik 2026', x: 50, top: 85 },
+      { text: 'Dönem Borcunuz  850,00 TL', x: 50, top: 100 },
+      { text: '15 Kasim 2026', x: 105, top: 240 },
+      { text: 'ORNEK BONUS KAMP', x: 175, top: 240 },
+      { text: '10,00', x: 425, top: 240 },
+      { text: '20 Kasim 2026', x: 105, top: 260 },
+      { text: 'ORNEK MARKET', x: 175, top: 260 },
+      { text: '425,00x1=425,00 2.Taksit', x: 305, top: 260 },
+      { text: '850,00', x: 515, top: 260 },
+    ]);
+
+    const detected = await detectDocument(pdfPath);
+    expect(detected.bankId).toBe('garanti');
+    expect(detected.identifier).toBe('7777');
+
+    const res = await extractGarantiPdf(pdfPath);
+    expect(res.transactions).toHaveLength(1);
+    expect(res.transactions[0].cleanPayee).toBe('ORNEK MARKET');
+    expect(res.transactions[0].amount).toBe(-850);
+    expect(res.transactions[0].notes).toBe('2. Taksit (Kalan: Son Taksit)');
+    expect(res.transactions[0].importedId).toMatch(/^gr-[a-f0-9]{16}$/);
   });
 });

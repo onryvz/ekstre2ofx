@@ -97,6 +97,10 @@ export function formatBankName(bankId?: string): string {
       return 'ONDijital';
     case 'moneypay':
       return 'MoneyPay';
+    case 'kuveyt':
+      return 'KuveytTurk';
+    case 'garanti':
+      return 'Garanti';
     case 'halkbank':
       return 'Halkbank';
     default:

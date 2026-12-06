@@ -49,7 +49,7 @@ flowchart LR
 
 | Tip / Arayüz | Rol | Temel Alanlar |
 | :--- | :--- | :--- |
-| `BankId` | Desteklenen banka kimlikleri | `'vakifbank' \| 'ziraat' \| 'on_dijital' \| 'teb' \| 'moneypay' \| 'halkbank' \| 'unknown'` |
+| `BankId` | Desteklenen banka kimlikleri | `'vakifbank' \| 'ziraat' \| 'on_dijital' \| 'teb' \| 'moneypay' \| 'kuveyt' \| 'garanti' \| 'halkbank' \| 'unknown'` |
 | `AccountType` | Hesap türü | `'credit_card' \| 'checking'` |
 | `DetectedDocument` | Algılama sonucu | `bankId`, `accountType`, `identifier?`, `accountName?`, `statementDate?`, `confidence`, `format` |
 | `RawParsedRow` | Ham TSV satırı | `page`, `top`, `date`, `card`, `desc`, `tutar`, `kalan`, `puan` |
@@ -130,6 +130,28 @@ interface DiagnosticReport {
   - **Açılır Seçenekler Paneli:** Çıktı formatı (`OFX`, `CSV`, `İkisi`), "Borç ödemelerini hariç tut (`--skip-payments`)", "İptal/iade çiftlerini koru (`--keep-refund-pairs`)" ve isteğe bağlı `.ekstre2ofx.json` konfigürasyon dosyası yükleme.
   - **Tasarım & Dil:** Dış CDN bağımlılığı olmayan sade Türkçe tek sayfa arayüz (İngilizce dil desteği Faz 4'te eklenir).
   - **Hata Sınıflandırma & Anonim Şablon İhracı (Faz 3 Ön Hazırlığı):** Ayrıştırma hatası veya tanınmayan PDF durumunda `known_bank_parse_failed` vs `unknown_bank` durumunu gösteren bilgi kartı, kişisel verileri (rakam/IBAN/kart/isim kalıpları) tarayıcıda maskeleyip yalnızca koordinat haritasını dışa aktaran **"Anonim Şablon İndir (.json)"** aracı ve Faz 3'te bağlanacak pasif "Geliştiriciye Bildir" ön izleme alanı (Faz 2'de hiçbir ağ isteği atılmaz).
+
+### Ek Modül: Kuveyt Türk Sağlam Kart Adaptörü (`src/adapters/kuveyt/kuveyt-extractor.ts`) — Spec-Gate
+- **Algılama (`detector.ts`):** `www.kuveytturk.com.tr` veya `kuveyt türk` + `credit card statement` / `kredi kartı ekstresi` başlıklarından `'kuveyt'` (`credit_card`) olarak algılanır; `Kart No / Card Number` satırından ana kart son 4 hanesi alınır.
+- **Özel Font Çözücü (`decodeKuveytShiftedText`):** Kuveyt Türk PDF'lerindeki kaydırılmış özel font karakterleri (`+29` ASCII kayması + Türkçe glyph eşleme tablosu) yalnızca kaydırılmış kelime grupları üzerinde deterministik olarak Unicode'a çevrilir.
+- **Sütun Koordinatları:**
+  - Tarih (`DD/MM/YYYY`): `left < 75`
+  - Kart bölüm başlığı (`<son4> ile yapılan işlemler`): `75 <= left < 450`
+  - Açıklama ve taksit kalıbı (`... TL işlemin X / Y taksidi`): `75 <= left < 450`
+  - Tutar (`-X,XXX.XX TL` ödeme/iade, `X,XXX.XX TL` harcama): `450 <= left < 530`
+- **Normalizasyon & ID:** Ödemeler (`Kredi Kartı Borç Ödeme` veya `-` tutar) pozitif (`+`), harcamalar negatif (`-`) işaretlenir; taksit bilgisi notlara yazılır; ek/sanal kart harcamaları `[Kart: ...XXXX]` olarak etiketlenir; deterministik `kt-<sha256>` `importedId` üretilir.
+- **Test:** Sentetik Kuveyt Türk PDF testi (`synthetic-adapters.test.ts`) + yerel `02-KuveytSağlam.pdf` (`skipIf`) doğrulaması eklenir.
+
+### Ek Modül: Garanti BBVA Bonus Card Adaptörü (`src/adapters/garanti/garanti-extractor.ts`) — Spec-Gate
+- **Algılama (`detector.ts`):** `www.garantibbva.com.tr`, `t. garanti bankası` veya `bonus card` + `hesap kesim tarihi` başlıklarından `'garanti'` (`credit_card`) olarak algılanır; `Kart Numarası` satırından ana kart son 4 hanesi, `Hesap Kesim Tarihi` satırından Türkçe ay adlı tarih (`DD <AyAdi> YYYY`) çıkarılır.
+- **Sütun Koordinatları:**
+  - `İşlem Tarihi` (`DD <AyAdi> YYYY`): `100 <= left < 170`
+  - `Dönem İçi İşlemler` (Açıklama): `170 <= left < 300`
+  - `Kalan Borç / Taksit` (`<tutar>x<kalan>=<toplam> <N>.Taksit`): `300 <= left < 405`
+  - `Tutar (TL)` (`left >= 470`, `"bosluk"` yer tutucusu hariç): `Tutar (TL)` sütunu boş olan saf Bonus puan satırları elenir; sonu `+` ile biten tutarlar ödeme/iade (`+`), diğerleri harcama (`-`) olarak işlenir.
+- **Çoklu / Sanal Kart:** `BONUS SANAL KART BİLGİLERİNİZ: ... / XXXX XX** **** XXXX` başlıklarından sanal kart geçişi algılanır ve notlarda `[Kart: ...XXXX]` olarak etiketlenir.
+- **Normalizasyon & ID:** `ÖDEMENİZ İÇİN TEŞEKKÜR EDERİZ` ödemeleri `ÖDEMENİZ İÇİN TEŞEKKÜRLER` olarak standartlaştırılır; taksit bilgisi notlara yazılır; deterministik `gr-<sha256>` `importedId` üretilir.
+- **Test:** Sentetik Garanti PDF testi (`synthetic-adapters.test.ts`) + yerel `7946662318217569278Belge.pdf` (`skipIf`) doğrulaması eklenir.
 
 ### Faz 3: Tanımlanamayan Ekstre Bildirimi, Arkadaş Katkı Linki & Onaylı Relay
 - [ ] Bilinen banka format hatası (`known_bank_parse_failed`) vs tamamen yeni banka (`unknown_bank`) hata sınıflandırması.

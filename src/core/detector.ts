@@ -201,6 +201,52 @@ export function detectPdfFromText(firstPageText: string): DetectedDocument {
     };
   }
 
+  // 7. Kuveyt Türk Katılım Bankası (Sağlam Kart)
+  if (
+    text.includes('kuveytturk.com.tr') ||
+    text.includes('kuveyt türk') ||
+    (text.includes('credit card statement') && text.includes('altin puan'))
+  ) {
+    const cardMatch = firstPageText.match(/Kart\s+No\s*\/\s*Card\s+Number\s+([0-9*]+)/i);
+    const cardLast4 = cardMatch ? cardMatch[1].slice(-4) : undefined;
+    const cutDateMatch = firstPageText.match(
+      /(?:Hesap\s+Kesim\s+Tarihi\s*\/\s*)?Statement\s+Issue\s+Date\s+([0-9/]+)/i
+    );
+
+    return {
+      bankId: 'kuveyt',
+      accountType: 'credit_card',
+      identifier: cardLast4,
+      accountName: cardLast4 ? `Kuveyt Türk Sağlam Kart (${cardLast4})` : 'Kuveyt Türk Sağlam Kart',
+      statementDate: cutDateMatch ? cutDateMatch[1].trim() : undefined,
+      confidence: 0.98,
+      format: 'pdf',
+    };
+  }
+
+  // 8. Garanti BBVA (Bonus Card)
+  if (
+    text.includes('garantibbva.com.tr') ||
+    text.includes('t. garanti bankası') ||
+    (text.includes('bonus card') && text.includes('hesap kesim tarihi'))
+  ) {
+    const cardMatch = firstPageText.match(/Kart\s+Numaras[ıi]\s+([0-9*\s]{10,25})/i);
+    const cardLast4 = cardMatch ? cardMatch[1].replace(/\s+/g, '').slice(-4) : undefined;
+    const cutDateMatch = firstPageText.match(
+      /Hesap\s+Kesim\s+Tarihi\s+(\d{1,2}\s+[A-Za-zÇĞIİÖŞÜçğıİöşü]+\s+\d{4})/i
+    );
+
+    return {
+      bankId: 'garanti',
+      accountType: 'credit_card',
+      identifier: cardLast4,
+      accountName: cardLast4 ? `Garanti Bonus (${cardLast4})` : 'Garanti Bonus Card',
+      statementDate: cutDateMatch ? cutDateMatch[1].trim() : undefined,
+      confidence: 0.98,
+      format: 'pdf',
+    };
+  }
+
   return {
     bankId: 'unknown',
     accountType: 'credit_card',

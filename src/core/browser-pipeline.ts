@@ -8,6 +8,8 @@ import { extractZiraatFromPdfData } from '../adapters/ziraat/ziraat-extractor.js
 import { extractTebFromPdfData } from '../adapters/teb/teb-extractor.js';
 import { extractOnFromPdfData } from '../adapters/on-dijital/on-extractor.js';
 import { extractMoneyPayFromPdfData } from '../adapters/moneypay/moneypay-extractor.js';
+import { extractKuveytFromPdfData } from '../adapters/kuveyt/kuveyt-extractor.js';
+import { extractGarantiFromPdfData } from '../adapters/garanti/garanti-extractor.js';
 import { generateBaseFilename } from './filename-generator.js';
 import { generateOfx } from '../exporters/ofx-exporter.js';
 import { generateCsv } from '../exporters/csv-exporter.js';
@@ -108,6 +110,10 @@ export async function processStatementBytes(
       });
     } else if (detected.bankId === 'moneypay' && detected.accountType === 'checking') {
       parseResult = extractMoneyPayFromPdfData(doc);
+    } else if (detected.bankId === 'kuveyt' && detected.accountType === 'credit_card') {
+      parseResult = extractKuveytFromPdfData(doc);
+    } else if (detected.bankId === 'garanti' && detected.accountType === 'credit_card') {
+      parseResult = extractGarantiFromPdfData(doc);
     } else {
       return {
         ok: false,

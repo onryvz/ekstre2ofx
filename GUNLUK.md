@@ -1,5 +1,13 @@
 # 📔 Geliştirme Günlüğü (`GUNLUK.md`)
 
+### [2026-12-06] - Garanti BBVA Bonus Card Adaptörü Eklendi
+- `src/adapters/garanti/garanti-extractor.ts` (Türkçe ay adlı tarih ayrıştırma, saf Bonus satırlarını eleme, taksit ve sanal kart etiketleme) eklendi ve `detector.ts`, `filename-generator.ts`, `cli.ts` ile `browser-pipeline.ts` içine bağlandı.
+- Birim, sentetik PDF ve yerel `7946662318217569278Belge.pdf` testleri eklendi (`0.00 TL` farkla doğrulandı).
+
+### [2026-12-06] - Kuveyt Türk Sağlam Kart Adaptörü Eklendi
+- `src/adapters/kuveyt/kuveyt-extractor.ts` (+29 kaydırmalı özel CID font çözücü, koordinat ayrıştırıcı, taksit/kart etiketleme) eklendi ve `detector.ts`, `filename-generator.ts`, `cli.ts` ve `browser-pipeline.ts` ile bağlandı.
+- Birim, sentetik PDF ve yerel `02-KuveytSağlam.pdf` testleri eklendi (`0.00 TL` farkla doğrulandı).
+
 ### [2026-12-06] - Faz 2: Tarayıcı & Yerel Web Arayüzü + Anonim Şablon İhracı
 - Tüm adaptörler ve `normalizer` tarayıcı uyumlu `Uint8Array` tampon hattına (`src/core/browser-pipeline.ts`, `src/core/hash.ts`, `src/core/pdf-bytes-reader.ts`) taşındı.
 - `src/core/anonymizer.ts` eklendi: tanınmayan banka ekstrelerinde kişisel verileri tarayıcıda maskeleyip yalnızca koordinat haritasını (`.anonim-sablon.json`) dışa aktarma özelliği sunuldu.

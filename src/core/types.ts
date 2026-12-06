@@ -29,6 +29,8 @@ export type BankId =
   | 'on_dijital'
   | 'teb'
   | 'moneypay'
+  | 'kuveyt'
+  | 'garanti'
   | 'halkbank'
   | 'unknown';
 

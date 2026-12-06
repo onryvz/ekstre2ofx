@@ -77,6 +77,22 @@ describe('detector module', () => {
     expect(doc.confidence).toBeGreaterThan(0.9);
   });
 
+  it.skipIf(!fileExists('02-KuveytSağlam.pdf'))('should detect Kuveyt Türk Sağlam Kart PDF', async () => {
+    const doc = await detectDocument(path.join(dir, '02-KuveytSağlam.pdf'));
+    expect(doc.bankId).toBe('kuveyt');
+    expect(doc.accountType).toBe('credit_card');
+    expect(doc.identifier).toMatch(/^\d{4}$/);
+    expect(doc.confidence).toBeGreaterThan(0.9);
+  });
+
+  it.skipIf(!fileExists('7946662318217569278Belge.pdf'))('should detect Garanti BBVA Bonus Card PDF', async () => {
+    const doc = await detectDocument(path.join(dir, '7946662318217569278Belge.pdf'));
+    expect(doc.bankId).toBe('garanti');
+    expect(doc.accountType).toBe('credit_card');
+    expect(doc.identifier).toMatch(/^\d{4}$/);
+    expect(doc.confidence).toBeGreaterThan(0.9);
+  });
+
   it('should throw error for non-existent file', async () => {
     await expect(detectDocument('/non/existent/file.pdf')).rejects.toThrow('Dosya bulunamadı');
   });

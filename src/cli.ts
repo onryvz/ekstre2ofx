@@ -12,6 +12,8 @@ import { extractZiraatPdf } from './adapters/ziraat/ziraat-extractor.js';
 import { extractTebPdf } from './adapters/teb/teb-extractor.js';
 import { extractOnPdf } from './adapters/on-dijital/on-extractor.js';
 import { extractMoneyPayPdf } from './adapters/moneypay/moneypay-extractor.js';
+import { extractKuveytPdf } from './adapters/kuveyt/kuveyt-extractor.js';
+import { extractGarantiPdf } from './adapters/garanti/garanti-extractor.js';
 import { exportToCsvFile } from './exporters/csv-exporter.js';
 import { exportToOfxFile } from './exporters/ofx-exporter.js';
 import { importToActual } from './importers/actual-api-importer.js';
@@ -100,6 +102,12 @@ program
       } else if (detected.bankId === 'moneypay' && detected.accountType === 'checking') {
         parseResult = await extractMoneyPayPdf(resolvedPath, pdfOptions);
         printCheckingSummary(parseResult.summary, options.skipPayments);
+      } else if (detected.bankId === 'kuveyt' && detected.accountType === 'credit_card') {
+        parseResult = await extractKuveytPdf(resolvedPath, pdfOptions);
+        printCreditCardSummary(parseResult.summary, options.skipPayments);
+      } else if (detected.bankId === 'garanti' && detected.accountType === 'credit_card') {
+        parseResult = await extractGarantiPdf(resolvedPath, pdfOptions);
+        printCreditCardSummary(parseResult.summary, options.skipPayments);
       } else {
         throw new Error(
           `'${detected.bankId}' (${detected.accountType}) henüz desteklenmiyor. Geliştirme aşamasında.`
