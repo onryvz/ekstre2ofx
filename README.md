@@ -1,39 +1,42 @@
-# ekstre2actual 💳 ➔ 📊
+# ekstre2ofx 💳 ➔ 📊
 
-> **Turkish Bank Statement Importer & Converter for Actual Budget**  
-> Türk bankalarının kredi kartı ve hesap özeti (ekstre) PDF dosyalarını otomatik ayrıştırıp [Actual Budget](https://actualbudget.com/) ile uyumlu **OFX** ve **CSV** formatlarına dönüştüren veya doğrudan API ile içeri aktaran otomasyon aracı.
+> **Türk Bankaları için OFX 1.02 & CSV Ekstre Çevirici** *(eski/geçiş adı: `ekstre2actual`)*  
+> Türk bankalarının kredi kartı ve vadesiz hesap özeti (PDF/XLSX) dosyalarını otomatik ayrıştırıp **OFX 1.02** ve **RFC 4180 CSV** formatlarına dönüştüren açık kaynaklı araç. Üretilen çıktılar Actual Budget, Firefly III, GnuCash, YNAB, MoneyMoney, Excel ve Numbers gibi tüm standart OFX/CSV destekli yazılımlarla uyumludur.
 
-👉 **[📊 Proje Durumu (STATUS.md)](./STATUS.md)** | **[🧭 Yol Haritası (ROADMAP.md)](./ROADMAP.md)**
-
----
-
-## Özellikler
-
-- **Hassas ve Doğrulanmış Ayrıştırma:**
-  - PDF kelime koordinatları (TSV bounding box) üzerinden sütun analizi yapar.
-  - Harcamalar, taksitler, iadeler, alışveriş indirimleri ve borç ödemelerini kuruşu kuruşuna doğru tespit eder.
-  - Worldpuan ve kampanya puan satırlarını (finansal olmayan satırları) ve açılış bakiyesini otomatik olarak filtreler.
-- **Akıllı Temizleme & Kategori Kuralları:**
-  - `IKEA ANKARA MAPA MOB 6. Taksit` gibi kayıtlardan taksit ekini ayıklar (`Payee: IKEA ANKARA MAPA MOB`). Bu sayede Actual Budget'ın otomatik kategori kuralları bozulmadan çalışır.
-  - Taksit ve kalan taksit detaylarını (`6. Taksit (Kalan: Son Taksit)`) işlem notlarına (`Notes`) yazar.
-- **Çoklu Kart & Ek Kart Desteği:**
-  - Aynı ekstrede yer alan ana kart ve ek/sanal kartları (`4775`, `2300`, `2272`) tanır.
-  - Ek/sanal karttan yapılan harcamaları işlem notunda `[Kart: ...2300]` şeklinde etiketler.
-- **Çift Format Çıktı:**
-  - **CSV (RFC 4180):** Excel ve Numbers ile tam uyumlu Türkçe UTF-8 BOM destekli tablo.
-  - **OFX (Open Financial Exchange):** Bankacılık standardı; Actual Budget arayüzüne sürüklendiğinde sütun eşleştirmesi bile sormadan tek tıkla yüklenir.
-- **Doğrudan Actual Budget API Aktarımı (`--import`):**
-  - `@actual-app/api` üzerinden Actual Budget hesabınıza bağlanır.
-  - Mükerrer aktarımı önlemek için her işlem için tekil `imported_id` üretir (reconciliation).
-  - `--dry-run` seçeneği ile veritabanına yazmadan önce simülasyon sunar.
+👉 **[📊 Proje Durumu (DURUM.md)](./DURUM.md)** | **[📋 Spesifikasyon (docs/SPEC.md)](./docs/SPEC.md)** | **[📝 Görevler (docs/TASKS.md)](./docs/TASKS.md)**
 
 ---
 
-## Kurulum
+## 🏦 Desteklenen Banka ve Hesap Türleri
+
+- **VakıfBank Kredi Kartı** (ana kart ve bağlı ek/sanal kart kırılımları)
+- **VakıfBank Vadesiz TL Hesap Hareketleri** (PDF / XLSX)
+- **Ziraat Bankası Bankkart**
+- **CEPTETEB Dijital Kredi Kartı**
+- **Burgan Bank ON Dijital Kredi Kartı**
+- **MoneyPay Hesap Dökümü**
+
+---
+
+## ✨ Özellikler
+
+- **Koordinat Tabanlı Hassas Ayrıştırma:** PDF kelime koordinatları (`pdftotext -tsv` bounding-box) üzerinden sütun analizi yapar; sayfa/düzen kaymalarından etkilenmez.
+- **Akıllı Normalizasyon:**
+  - `MAĞAZA 6. Taksit` gibi kayıtlardan taksit ekini ayıklayarak temiz alacaklı (`Payee`) üretir ve taksit detaylarını notlara (`Notes`) taşır.
+  - Taksitli işlemlerde döneme uygun tarih öteleme uygular ve orijinal alışveriş tarihini notlarda saklar.
+  - Puan/0 TL satırlarını ve aynı ekstre içindeki net etkisi sıfır olan iptal/iade çiftlerini otomatik eler (`--keep-refund-pairs` ile korunabilir).
+- **Çoklu Kart & Mükerrerlik Koruması:** Ek/sanal kart harcamalarını notlarda etiketler; her işlem için deterministik tekil `imported_id` (`FITID`) üretir.
+- **Çift Format Çıktı (`YYYY-MM_Banka_HesapNo`):**
+  - **OFX 1.02:** Finans uygulamalarına sürüklendiğinde sütun eşleştirmesi gerektirmeden doğrudan tanınır.
+  - **CSV (RFC 4180):** UTF-8 BOM desteğiyle Excel ve Numbers'ta Türkçe karakter sorunu olmadan açılır.
+
+---
+
+## ⚙️ Kurulum
 
 Gereksinimler:
-- Node.js v18 veya üzeri
-- `pdftotext` (macOS için `brew install poppler` ile kurulabilir)
+- **Node.js** v18 veya üzeri
+- **`pdftotext`** (macOS: `brew install poppler`, Ubuntu/Debian: `sudo apt install poppler-utils`, Windows: `poppler` — *Faz 1 ile bu harici bağımlılık saf JS motoruyla kaldırılacaktır*)
 
 Bağımlılıkları yüklemek için:
 ```bash
@@ -42,96 +45,80 @@ npm install
 
 ---
 
-## Kullanım
+## 🚀 Kullanım
 
 ### 1. Temel Dönüştürme (CSV ve OFX Üretme)
-Ekstrenizin olduğu dizinde hem `.actual.csv` hem de `.actual.ofx` dosyaları oluşturulur:
+Ekstrenizin bulunduğu dizinde standart adlandırılmış `.csv` ve `.ofx` dosyaları oluşturulur:
 ```bash
-npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf"
+npm start -- "./ekstreler/ornek-ekstre.pdf"
 ```
 
 ### 2. Borç Ödemesini Hariç Tutma (`--skip-payments`)
-Kredi kartı borç ödemelerinizi vadesiz hesabınızdan zaten "Transfer" olarak işlediyseniz, mükerrer kayıt oluşmasını engellemek için:
+Kredi kartı borç ödemelerini vadesiz hesabınızdan zaten transfer olarak işlediyseniz mükerrer kaydı önlemek için:
 ```bash
-npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" --skip-payments
+npm start -- "./ekstreler/ornek-ekstre.pdf" --skip-payments
 ```
 
-### 3. İptal/İade Çiftlerini Korumak (`--keep-refund-pairs`)
-Varsayılan olarak aynı ekstre içindeki karşılıklı iptal/iade işlemleri (ör. Media Markt 5. Taksit ve 5. İade) elenir. Eğer bu kayıtların da dosyada görünmesini isterseniz:
+### 3. İptal/İade Çiftlerini Koruma (`--keep-refund-pairs`)
 ```bash
-npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" --keep-refund-pairs
+npm start -- "./ekstreler/ornek-ekstre.pdf" --keep-refund-pairs
 ```
 
-### 3. Farklı Çıktı Dizini Belirtme
+### 4. Çıktı Dizini ve Format Seçimi
 ```bash
-npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" -o ./ciktilar
-```
+# Farklı çıktı dizini
+npm start -- "./ekstreler/ornek-ekstre.pdf" -o ./ciktilar
 
-### 4. Sadece CSV veya Sadece OFX Üretme
-```bash
-# Sadece CSV
-npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" --format csv
-
-# Sadece OFX
-npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" --format ofx
-```
-
-### 5. Doğrudan Actual Budget'a Yükleme (Otomatik Aktarım)
-
-Öncelikle Actual Budget kimlik bilgilerinizi tanımlayın (komşu `actual-mcp/.env` dosyasındaki bilgiler otomatik algılanır veya bu dizinde bir `.env` oluşturabilirsiniz):
-```env
-ACTUAL_SERVER_URL=https://actual.example.com
-ACTUAL_PASSWORD=your_actual_password
-ACTUAL_BUDGET_SYNC_ID=your_budget_sync_id
-```
-
-**Önizleme (Dry Run - Gerçek veriyi değiştirmeden test et):**
-```bash
-npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" --import --dry-run
-```
-
-**Gerçek İçe Aktarma:**
-```bash
-npm start -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf" --import
+# Yalnızca CSV veya yalnızca OFX
+npm start -- "./ekstreler/ornek-ekstre.pdf" --format csv
+npm start -- "./ekstreler/ornek-ekstre.pdf" --format ofx
 ```
 
 ---
 
-## 🖱️ macOS Tek Tıkla Kullanım (Finder Sağ Tık / Automator)
+## 🖱️ Masaüstü Sağ Tık ile Hızlı Dönüştürme (macOS)
 
-Terminal açmadan, Mac Finder üzerinden herhangi bir PDF ekstresine sağ tıklayıp **Hızlı Eylemler (Quick Actions)** menüsünden tek hareketle çalıştırmak için:
+macOS Finder üzerinden herhangi bir PDF ekstresine sağ tıklayıp **Hızlı Eylemler (Quick Actions)** menüsünden tek tıkla OFX üretmek için:
 
 1. **Automator** uygulamasını açıp **Yeni Belge ➔ Hızlı Eylem (Quick Action)** seçin.
-2. Üstten *İş akışının aldığı geçerli öğeler:* **PDF dosyaları**, *Bulunduğu yer:* **Finder.app** yapın.
+2. *İş akışının aldığı geçerli öğeler:* **PDF dosyaları**, *Bulunduğu yer:* **Finder.app** yapın.
 3. **Kabuk Betiği Çalıştır (Run Shell Script)** eylemini ekleyin (`/bin/bash`, girdi: `bağımsız değişken olarak`).
-4. Kod kutusuna yapıştırın:
+4. Kod kutusuna proje dizin yolunuzu yazarak yapıştırın:
    ```bash
-   /Users/onuryavuz/Projects/personal/finance/actual-budget-project/scripts/convert-to-ofx.sh "$@"
+   <PROJE_DIZINI>/scripts/convert-to-ofx.sh "$@"
    ```
-5. `Cmd + S` ile **`Actual OFX'e Çevir`** adıyla kaydedin.
+5. `Cmd + S` ile **`OFX'e Çevir`** adıyla kaydedin.
 
-> Detaylı kurulum adımları, bildirim ayarları ve doğrudan Actual'e aktarma seçeneği için:  
-> 📖 [**scripts/README.md - Automator Kurulum Kılavuzu**](file:///Users/onuryavuz/Projects/personal/finance/actual-budget-project/scripts/README.md)
+> Detaylı kurulum adımları ve klavye kısayolu yönergeleri için: [scripts/README.md](./scripts/README.md)
 
 ---
 
-## Test ve Doğrulama
+## 🔌 Opsiyonel Eklenti: Doğrudan API Aktarımı (`--import`)
 
-### 1. Tutarlılık Denetimi (Audit Verifier)
-Oluşan `.actual.csv` ve `.actual.ofx` dosyalarının orijinal PDF'lerdeki banka dökümü ile kuruşu kuruşuna tutup tutmadığını tek komutla denetleyin:
+İsteğe bağlı olarak desteklenen sunucu API'si üzerinden doğrudan aktarım yapmak isterseniz `.env.example` dosyasını kopyalayıp kendi bilgilerinizi tanımlayabilirsiniz:
 ```bash
-# Tüm ekstreleri doğrula:
-npm run verify
-
-# Belirli bir ekstreyi doğrula:
-npm run verify -- "ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf"
+cp .env.example .env
+npm start -- "./ekstreler/ornek-ekstre.pdf" --import --dry-run
+npm start -- "./ekstreler/ornek-ekstre.pdf" --import
 ```
 
-### 2. Otomatik Birim Testleri
+---
+
+## 🧪 Test ve Doğrulama
+
 ```bash
-# Tüm birim testlerini çalıştır
+# Birim testlerini çalıştır
 npm test
 
 # TypeScript tip kontrolü
 npm run type-check
+
+# Yerel ekstreler üzerinde PDF/CSV/OFX tutarlılık denetimi
+npm run verify -- "./ekstreler/ornek-ekstre.pdf"
 ```
+
+---
+
+## 📄 Lisans
+
+Bu proje [MIT Lisansı](./LICENSE) altında lisanslanmıştır.

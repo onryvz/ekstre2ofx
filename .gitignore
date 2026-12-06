@@ -1,5 +1,13 @@
 node_modules/
 dist/
+coverage/
 .DS_Store
 .env
+.env.*
+!.env.example
 *.log
+.actual/
+
+# Yerel gerçek banka ekstreleri ve üretilen çıktılar (NFC ve NFD Unicode destekli)
+ekstre örnekleri/
+ekstre örnekleri/
