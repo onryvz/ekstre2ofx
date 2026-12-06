@@ -128,4 +128,5 @@ npm run verify -- "./ekstreler/ornek-ekstre.pdf"
 ## 📄 Lisans & Geliştirici
 
 - **Geliştirici:** Onur Yavuz ([@onryvz](https://github.com/onryvz))
+- **Geliştirme Süreci:** Spec-Driven Development (SDD) metodolojisi ve Google Gemini (Antigravity) desteğiyle geliştirilmiştir.
 - **Lisans:** [MIT Lisansı](./LICENSE)
