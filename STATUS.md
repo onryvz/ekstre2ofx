@@ -15,6 +15,7 @@ Desteklenen banka ve hesap tipleri:
 - **Ziraat Bankkart** (1040 ana kart / 9469 sanal kart - temiz payee ve işlem notu)
 - **CEPTETEB Dijital Kredi Kartı** (7433 ana kart / 2464 sanal kart - taksit ve ilk işlem tarihi ayrıştırma)
 - **Burgan Bank ON Dijital Kredi Kartı** (3055 ana kart / 4000 sanal kart - kampanya iadesi, sanal kart etiketleme, Moka yetkilendirme iptal/iade çifti eleme)
+- **MoneyPay Hesap Dökümü** (7437480 hesap no - 22 işlem, harcama/yükleme ayrıştırma, dekont no ile mükerrerlik koruması)
 
 ---
 
@@ -72,11 +73,12 @@ Desteklenen banka ve hesap tipleri:
 | `BKK_20261006_H_TL_19978639.PDF` (CEPTETEB) | 06.10.2026 | 10.617,51 TL | 10.617,51 TL | **0,00 TL** | 10.617,52 TL | 10.617,52 TL | **0,00 TL** | 3 | - | ✅ Doğrulandı |
 | `Z261105CBKKMCP161289.pdf` (Ziraat Bankkart) | 05.11.2026 | 1.624,49 TL | 1.624,49 TL | **0,00 TL** | 31.129,67 TL | 31.129,67 TL | **0,00 TL** | 11 | - | ✅ Doğrulandı |
 | `Kredi Kartı Hesap Özeti.pdf` (Burgan ON Dijital) | 07.11.2026 | 119,99 TL | 119,99 TL | **0,00 TL** | 119,99 TL | 119,99 TL | **0,00 TL** | 3 | 1 çift (2 işlem) | ✅ Doğrulandı |
+| `MoneyPay Hesap Dökümü.pdf` (MoneyPay) | 06.12.2026 | - | Giriş: 6.500,00 TL | **0,00 TL** | - | Çıkış: 4.024,89 TL | **0,00 TL** | 22 | Kapanış: 2.481,81 TL | ✅ Doğrulandı |
 
 ### Birim & Uçtan Uca Testler
-- Toplam Test Dosyası: 13
-- Toplam Test: 96
-- Başarı Oranı: %100 (`13 passed`, `96 passed`)
+- Toplam Test Dosyası: 14
+- Toplam Test: 104
+- Başarı Oranı: %100 (`14 passed`, `104 passed`)
 - TypeScript Tip Denetimi: 0 hata (`tsc --noEmit` başarılı)
 
 ---

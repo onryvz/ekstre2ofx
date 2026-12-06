@@ -66,6 +66,15 @@ describe('detector module', () => {
     expect(doc.confidence).toBeGreaterThan(0.9);
   });
 
+  it('should detect MoneyPay Hesap Dökümü PDF', () => {
+    const doc = detectDocument(path.join(dir, 'MoneyPay Hesap Dökümü.pdf'));
+    expect(doc.bankId).toBe('moneypay');
+    expect(doc.accountType).toBe('checking');
+    expect(doc.identifier).toBe('7437480');
+    expect(doc.statementDate).toBe('01.11.2026 - 06.12.2026');
+    expect(doc.confidence).toBeGreaterThan(0.9);
+  });
+
   it('should throw error for non-existent file', () => {
     expect(() => detectDocument('/non/existent/file.pdf')).toThrow('Dosya bulunamadı');
   });

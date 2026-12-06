@@ -72,6 +72,8 @@ export function generateOfx(
     );
   }
 
+  const bankIdTag = escapeOfx((summary?.bankId || 'vakifbank').toUpperCase());
+
   const accountMsgBlock = isChecking
     ? [
         '  <BANKMSGSRSV1>',
@@ -84,7 +86,7 @@ export function generateOfx(
         '      <STMTRS>',
         '        <CURDEF>TRY</CURDEF>',
         '        <BANKACCTFROM>',
-        '          <BANKID>VAKIFBANK</BANKID>',
+        `          <BANKID>${bankIdTag}</BANKID>`,
         `          <ACCTID>${acctId}</ACCTID>`,
         '          <ACCTTYPE>CHECKING</ACCTTYPE>',
         '        </BANKACCTFROM>',

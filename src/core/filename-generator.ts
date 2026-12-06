@@ -95,6 +95,8 @@ export function formatBankName(bankId?: string): string {
       return 'CEPTETEB';
     case 'on_dijital':
       return 'ONDijital';
+    case 'moneypay':
+      return 'MoneyPay';
     case 'halkbank':
       return 'Halkbank';
     default:

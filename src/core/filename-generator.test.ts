@@ -100,5 +100,16 @@ describe('Filename Generator', () => {
         })
       ).toBe('2026-10_VakifBank_Vadesiz_1313194');
     });
+
+    it('should generate exact desired filename for MoneyPay Account', () => {
+      expect(
+        generateBaseFilename({
+          bankId: 'moneypay',
+          accountType: 'checking',
+          identifier: '7437480',
+          statementDate: '01.11.2026 - 06.12.2026',
+        })
+      ).toBe('2026-11_MoneyPay_Vadesiz_7437480');
+    });
   });
 });

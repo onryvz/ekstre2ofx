@@ -181,6 +181,23 @@ function detectPdfDocument(filePath: string): DetectedDocument {
     };
   }
 
+  // 6. MoneyPay (MoneyPay Ödeme ve Elektronik Para Hizmetleri A.Ş.)
+  if (text.includes('moneypay')) {
+    const accMatch = firstPageText.match(/Hesap\s+No\s*:\s*([0-9]+)/i);
+    const periodMatch = firstPageText.match(/Dönem\s*:\s*([0-9.]+\s*-\s*[0-9.]+)/i);
+    const accountNo = accMatch ? accMatch[1].trim() : undefined;
+
+    return {
+      bankId: 'moneypay',
+      accountType: 'checking',
+      identifier: accountNo,
+      accountName: accountNo ? `MoneyPay (${accountNo})` : 'MoneyPay Hesap',
+      statementDate: periodMatch ? periodMatch[1].trim() : undefined,
+      confidence: 0.98,
+      format: 'pdf',
+    };
+  }
+
   return {
     bankId: 'unknown',
     accountType: 'credit_card',

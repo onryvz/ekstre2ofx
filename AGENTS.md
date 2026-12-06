@@ -28,9 +28,10 @@ This document is the primary onboarding guide for any AI agent or human develope
 
 ## 📍 Current Project Status (Where We Left Off)
 
-- **Status:** 🟢 **v1.1.0 In Progress - Universal Detector, VakıfBank, Ziraat, CEPTETEB & Burgan ON Dijital Completed**
+- **Status:** 🟢 **v1.1.0 In Progress - Universal Detector, VakıfBank, Ziraat, CEPTETEB, Burgan ON Dijital & MoneyPay Completed**
 - **Verified Files in `ekstre örnekleri/`:**
   - `00158007301313194.pdf` (VakıfBank Vadesiz TL): 51 tx, +400.469,47 TL inflow, -399.520,53 TL outflow, closing balance 979,85 TL (0.00 TL diff). All 6 credit card payments identified as Transfers with card numbers.
+  - `MoneyPay Hesap Dökümü.pdf` (MoneyPay 7437480): 22 tx, +6.500,00 TL inflow, -4.024,89 TL outflow, closing balance 2.481,81 TL (0.00 TL diff).
   - `BKK_20261006_H_TL_19978639.PDF` (CEPTETEB 7433/2464): 3 tx, 10.617,51 TL spending, 10.617,52 TL payment, 0.00 TL diff.
   - `Z261105CBKKMCP161289.pdf` (Ziraat Bankkart 1040/9469): 11 tx, 1.624,49 TL spending, 31.129,67 TL payment, 0.00 TL diff.
   - `Kredi Kartı Hesap Özeti.pdf` (Burgan Bank ON Dijital 3055/4000): 3 tx, 119,99 TL spending, 119,99 TL payment, 0.00 TL diff.
@@ -42,8 +43,8 @@ This document is the primary onboarding guide for any AI agent or human develope
   - `VakifBankKrediKartiHesapOzeti 2.pdf` (November 2026, 4775): 98 tx, 207.018,74 TL spending, 0.00 TL diff.
   - `VakifBankKrediKartiHesapOzeti 7.pdf` (November 2026, 2853): 2 tx, 5.330,50 TL spending, 0.00 TL diff.
   - `VakifBankKrediKartiHesapOzeti 8.pdf` (November 2026, 0187 Troy): 26 tx, 27.900,82 TL spending, 0.00 TL diff.
-- **Automated Tests:** 96 Vitest tests across 13 test suites, all passing (`npm test`).
-- **Standardized Export Naming:** `YYYY-MM_Banka_HesapNo` (e.g. `2026-11_VakifBank_KK_4775.ofx`, `2026-11_Ziraat_Bankkart_1040.ofx`, `2026-10_CEPTETEB_KK_7433.ofx`, `2026-11_ONDijital_KK_3055.ofx`, `2026-10_VakifBank_Vadesiz_1313194.ofx`).
+- **Automated Tests:** 104 Vitest tests across 14 test suites, all passing (`npm test`).
+- **Standardized Export Naming:** `YYYY-MM_Banka_HesapNo` (e.g. `2026-11_VakifBank_KK_4775.ofx`, `2026-11_Ziraat_Bankkart_1040.ofx`, `2026-10_CEPTETEB_KK_7433.ofx`, `2026-11_ONDijital_KK_3055.ofx`, `2026-10_VakifBank_Vadesiz_1313194.ofx`, `2026-11_MoneyPay_Vadesiz_7437480.ofx`).
 
 ---
 
@@ -90,9 +91,12 @@ actual-budget-project/
     │   ├── teb/
     │   │   ├── teb-extractor.ts           # CEPTETEB coordinate extractor
     │   │   └── teb-extractor.test.ts
-    │   └── on-dijital/
-    │       ├── on-extractor.ts            # Burgan Bank ON Dijital coordinate extractor
-    │       └── on-extractor.test.ts
+    │   ├── on-dijital/
+    │   │   ├── on-extractor.ts            # Burgan Bank ON Dijital coordinate extractor
+    │   │   └── on-extractor.test.ts
+    │   └── moneypay/
+    │       ├── moneypay-extractor.ts      # MoneyPay Hesap Dökümü coordinate extractor
+    │       └── moneypay-extractor.test.ts
     ├── exporters/
     │   ├── csv-exporter.ts    # RFC 4180 CSV builder with UTF-8 BOM
     │   ├── csv-exporter.test.ts

@@ -9,6 +9,7 @@ export type BankId =
   | 'ziraat'
   | 'on_dijital'
   | 'teb'
+  | 'moneypay'
   | 'halkbank'
   | 'unknown';
 
