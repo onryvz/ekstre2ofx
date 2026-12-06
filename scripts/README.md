@@ -1,57 +1,43 @@
-# Masaüstü Sağ Tık & Hızlı Eylemler (Quick Actions) Kurulum Kılavuzu
+# Masaüstü Sağ Tık & Hızlı Eylemler Kurulum Kılavuzu
 
-Bu dizindeki betikler, ekstre PDF'lerini komut satırına girmeden macOS Finder üzerinden **sağ tıkla tek hareketle** OFX formatına dönüştürmenizi sağlar.
+Bu dizindeki betikler, ekstre PDF'lerini komut satırına girmeden **macOS Finder** ve **Windows Explorer** üzerinden **sağ tıkla tek hareketle** OFX formatına dönüştürmenizi sağlar.
 
 ---
 
 ## 🛠️ Hazır Betikler
 
-| Betik | Görevi | Sonuç |
+| Dosya | Platform | Görevi |
 | :--- | :--- | :--- |
-| [convert-to-ofx.sh](./convert-to-ofx.sh) | PDF ekstresini anında OFX 1.02 formatına çevirir. | PDF'in yanında standart `.ofx` oluşur + macOS bildirim sesi çalar. |
-| [import-to-actual.sh](./import-to-actual.sh) *(Opsiyonel)* | İşlemleri doğrudan API üzerinden aktarır (`--skip-payments` ile). | Doğrudan aktarım + macOS bildirim sesi çalar. |
-
-> [!TIP]
-> Proje dizin yolunuzu (`<PROJE_DIZINI>`) öğrenmek için proje kökünde terminalde `pwd` komutunu çalıştırabilirsiniz.
-
----
-
-## 🚀 1. Hızlı Eylem: "OFX'e Çevir" (Adım Adım Kurulum)
-
-### Adım 1: Automator'ı Başlatın
-- `Cmd + Space` ile Spotlight'ı açın, `Automator` yazıp `Enter` tuşuna basın.
-- **"Yeni Belge" (New Document)** ➔ **"Hızlı Eylem" (Quick Action)** seçin.
-
-### Adım 2: Girdi Ayarlarını Belirleyin
-- **İş akışının aldığı geçerli öğeler (Workflow receives current):** `PDF dosyaları`
-- **Bulunduğu yer (in):** `Finder.app`
-
-### Adım 3: Kabuk Betiğini Ekleyin
-- **Kabuk Betiği Çalıştır (Run Shell Script)** eylemini ekleyin.
-- **Kabuk (Shell):** `/bin/bash`, **Girdiyi geçir (Pass input):** `bağımsız değişken olarak` *(as arguments)*.
-- Metin kutusuna proje yolunuzu yazarak şu satırı yapıştırın:
-  ```bash
-  <PROJE_DIZINI>/scripts/convert-to-ofx.sh "$@"
-  ```
-
-### Adım 4: Kaydedin
-- `Cmd + S` ile **`OFX'e Çevir`** adıyla kaydedin.
-- Finder'da herhangi bir PDF ekstresine sağ tıklayıp **Hızlı Eylemler ➔ OFX'e Çevir** seçtiğinizde OFX dosyanız hemen oluşacaktır.
+| [install-macos-quick-action.sh](./install-macos-quick-action.sh) | macOS | `~/Library/Services/` içine **"OFX'e Çevir (ekstre2ofx)"** Hızlı Eylemini tek komutla kurar. |
+| [convert-to-ofx.sh](./convert-to-ofx.sh) | macOS | PDF ekstresini OFX 1.02'ye çevirir ve macOS bildirimi gösterir. |
+| [windows/install-context-menu.ps1](./windows/install-context-menu.ps1) | Windows | Explorer sağ tık menüsüne ve `Gönder (SendTo)` menüsüne **"OFX'e Çevir"** ekler (yönetici izni gerekmez). |
+| [windows/convert-to-ofx.bat](./windows/convert-to-ofx.bat) | Windows | PDF dosyasını OFX 1.02 formatına çevirir. |
+| [import-to-actual.sh](./import-to-actual.sh) *(Opsiyonel)* | macOS | İşlemleri doğrudan API üzerinden aktarır (`--skip-payments`). |
 
 ---
 
-## ⌨️ İsteğe Bağlı: Klavye Kısayolu Atama
+## 🍎 macOS Kurulumu (Tek Komut)
 
-1. **Sistem Ayarları (System Settings) ➔ Klavye (Keyboard) ➔ Klavye Kısayolları ➔ Hizmetler (Services)** bölümüne gidin.
-2. **Dosyalar ve Klasörler (Files and Folders)** altında `OFX'e Çevir` eylemine bir kısayol (ör. `Cmd + Shift + O`) atayın.
+Proje kök dizininde:
+```bash
+chmod +x scripts/*.sh
+./scripts/install-macos-quick-action.sh
+```
+Ardından Finder'da herhangi bir PDF ekstresine sağ tıklayıp **Hızlı Eylemler ➔ OFX'e Çevir (ekstre2ofx)** seçmeniz yeterlidir.
+
+*(İsteğe bağlı klavye kısayolu için: Sistem Ayarları ➔ Klavye ➔ Klavye Kısayolları ➔ Hizmetler ➔ Dosyalar ve Klasörler.)*
 
 ---
 
-## 🔧 Sorun Giderme
+## 🪟 Windows Kurulumu (Tek Komut)
 
-- **Hızlı Eylemler menüsünde görünmüyor:** *Sistem Ayarları ➔ Gizlilik ve Güvenlik ➔ Uzantılar ➔ Finder* altında "Hızlı Eylemler"in etkin olduğunu kontrol edin.
-- **Betik çalışma izinleri:**
-  ```bash
-  chmod +x <PROJE_DIZINI>/scripts/*.sh
-  ```
-- **Kaydedilen iş akışları:** `~/Library/Services/` dizininde saklanır.
+Proje kök dizininde PowerShell açıp çalıştırın:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\install-context-menu.ps1
+```
+Ardından Windows Explorer'da herhangi bir PDF dosyasına sağ tıklayıp **OFX'e Cevir (ekstre2ofx)** (veya **Gönder**) seçebilirsiniz.
+
+Kaldırmak için:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\install-context-menu.ps1 -Uninstall
+```

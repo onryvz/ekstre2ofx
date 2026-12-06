@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as fs from 'fs';
 import * as path from 'path';
 import { extractZiraatPdf, cleanZiraatPayee } from './ziraat-extractor.js';
 
@@ -7,6 +8,7 @@ describe('Ziraat Bankkart Extractor', () => {
     __dirname,
     '../../../ekstre örnekleri/Z261105CBKKMCP161289.pdf'
   );
+  const hasLocalSamples = fs.existsSync(samplePdf);
 
   it('should clean Ziraat payees properly', () => {
     expect(cleanZiraatPayee('S/ZEPLIN ENERJİ İSTANBUL TRTR', false)).toBe('ZEPLIN ENERJİ');
@@ -14,8 +16,8 @@ describe('Ziraat Bankkart Extractor', () => {
     expect(cleanZiraatPayee('4023 şube-hesaptan ödeme-teşekkür ederiz', true)).toBe('ÖDEMENİZ İÇİN TEŞEKKÜRLER');
   });
 
-  it('should extract all non-zero transactions from Ziraat statement', () => {
-    const { summary, transactions } = extractZiraatPdf(samplePdf);
+  it.skipIf(!hasLocalSamples)('should extract all non-zero transactions from Ziraat statement', async () => {
+    const { summary, transactions } = await extractZiraatPdf(samplePdf);
 
     // 1 payment + 10 spending transactions = 11 transactions
     expect(transactions.length).toBe(11);
@@ -24,8 +26,8 @@ describe('Ziraat Bankkart Extractor', () => {
     expect(summary.accountType).toBe('credit_card');
   });
 
-  it('should match bank official spending total with 0.00 TL difference', () => {
-    const { summary } = extractZiraatPdf(samplePdf);
+  it.skipIf(!hasLocalSamples)('should match bank official spending total with 0.00 TL difference', async () => {
+    const { summary } = await extractZiraatPdf(samplePdf);
 
     // Official printed Harcamalarınız: 1.624,49 TL
     expect(summary.totalSpending).toBe(1624.49);
@@ -37,8 +39,8 @@ describe('Ziraat Bankkart Extractor', () => {
     expect(summary.totalPayments).toBe(31129.67);
   });
 
-  it('should extract correct statement dates', () => {
-    const { summary } = extractZiraatPdf(samplePdf);
+  it.skipIf(!hasLocalSamples)('should extract correct statement dates', async () => {
+    const { summary } = await extractZiraatPdf(samplePdf);
 
     expect(summary.statementDate).toBe('2026-11-05');
     expect(summary.dueDate).toBe('2026-11-16');
@@ -46,8 +48,8 @@ describe('Ziraat Bankkart Extractor', () => {
     expect(summary.nextDueDate).toBe('2026-12-15');
   });
 
-  it('should attribute spending to ek/sanal card 9469 without card note tag', () => {
-    const { summary, transactions } = extractZiraatPdf(samplePdf);
+  it.skipIf(!hasLocalSamples)('should attribute spending to ek/sanal card 9469 without card note tag', async () => {
+    const { summary, transactions } = await extractZiraatPdf(samplePdf);
 
     expect(summary.cardTotals!['9469']).toBe(1624.49);
 
@@ -59,8 +61,8 @@ describe('Ziraat Bankkart Extractor', () => {
     expect(zeplinTx?.amount).toBeLessThan(0);
   });
 
-  it('should attribute payment to primary card 1040 and mark as payment', () => {
-    const { transactions } = extractZiraatPdf(samplePdf);
+  it.skipIf(!hasLocalSamples)('should attribute payment to primary card 1040 and mark as payment', async () => {
+    const { transactions } = await extractZiraatPdf(samplePdf);
 
     const paymentTx = transactions.find((t) => t.isPayment);
     expect(paymentTx).toBeDefined();
@@ -69,8 +71,8 @@ describe('Ziraat Bankkart Extractor', () => {
     expect(paymentTx?.cleanPayee).toBe('ÖDEMENİZ İÇİN TEŞEKKÜRLER');
   });
 
-  it('should produce unique deterministic imported_id hashes', () => {
-    const { transactions } = extractZiraatPdf(samplePdf);
+  it.skipIf(!hasLocalSamples)('should produce unique deterministic imported_id hashes', async () => {
+    const { transactions } = await extractZiraatPdf(samplePdf);
 
     const ids = new Set(transactions.map((t) => t.importedId));
     expect(ids.size).toBe(11);

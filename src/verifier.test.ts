@@ -1,52 +1,76 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { auditCsvFile, auditOfxFile, extractBankOfficialTotals, verifyStatement } from './verifier.js';
+import { detectDocument } from './core/detector.js';
+import { extractFromPdf } from './core/pdf-extractor.js';
+import { normalizeStatement } from './core/normalizer.js';
+import { generateBaseFilename } from './core/filename-generator.js';
+import { exportToCsvFile } from './exporters/csv-exporter.js';
+import { exportToOfxFile } from './exporters/ofx-exporter.js';
 
-describe('verifier module', () => {
-  const samplePdf = path.resolve(__dirname, '../ekstre örnekleri/VakifBankKrediKartiHesapOzeti 2.pdf');
-  const sampleCsv = path.resolve(__dirname, '../ekstre örnekleri/2026-11_VakifBank_KK_4775.csv');
-  const sampleOfx = path.resolve(__dirname, '../ekstre örnekleri/2026-11_VakifBank_KK_4775.ofx');
+const sourcePdf = path.resolve(__dirname, '../ekstre örnekleri/02-Recycle.pdf');
+const hasLocalSample = fs.existsSync(sourcePdf);
 
-  describe('extractBankOfficialTotals', () => {
-    it('should extract correct bank official spending and debt from PDF', () => {
-      const bank = extractBankOfficialTotals(samplePdf);
-      expect(bank.officialSpending).toBe(207018.74);
-      expect(bank.officialPayments).toBe(159280.11);
-      expect(bank.officialDebt).toBe(207018.74);
-      expect(bank.cardTotals['2300']).toBe(11767.5);
-      expect(bank.cardTotals['2272']).toBe(9754.02);
+describe.skipIf(!hasLocalSample)('verifier module (local sample)', () => {
+  let tmpDir: string;
+  let tempPdf: string;
+  let tempCsv: string;
+  let tempOfx: string;
+
+  beforeAll(async () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ekstre2ofx-verify-'));
+    tempPdf = path.join(tmpDir, '02-Recycle.pdf');
+    fs.copyFileSync(sourcePdf, tempPdf);
+
+    const detected = await detectDocument(tempPdf);
+    const { rows, summary: rawSummary } = await extractFromPdf(tempPdf);
+    if (!rawSummary.accountNumber && detected.identifier) {
+      rawSummary.accountNumber = detected.identifier;
+    }
+    const normalized = normalizeStatement(rows, rawSummary);
+    const baseName = generateBaseFilename({
+      bankId: detected.bankId,
+      accountType: detected.accountType,
+      identifier: detected.identifier,
+      statementDate: normalized.summary.statementDate || detected.statementDate,
+      transactions: normalized.transactions,
     });
+
+    tempCsv = path.join(tmpDir, `${baseName}.csv`);
+    tempOfx = path.join(tmpDir, `${baseName}.ofx`);
+    exportToCsvFile(tempCsv, normalized.transactions);
+    exportToOfxFile(tempOfx, normalized.transactions, normalized.summary);
   });
 
-  describe('auditCsvFile', () => {
-    it('should calculate identical totals from generated CSV file', () => {
-      const csvAudit = auditCsvFile(sampleCsv);
-      expect(csvAudit.spending).toBe(207018.74);
-      expect(csvAudit.payments).toBe(159280.11);
-      expect(csvAudit.cardTotals['2300']).toBe(11767.5);
-      expect(csvAudit.cardTotals['2272']).toBe(9754.02);
-      expect(csvAudit.txCount).toBe(98);
-    });
+  afterAll(() => {
+    if (tmpDir && fs.existsSync(tmpDir)) {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
-  describe('auditOfxFile', () => {
-    it('should parse generated OFX and match CSV spending', () => {
-      const ofxAudit = auditOfxFile(sampleOfx);
-      expect(ofxAudit.spending).toBe(207018.74);
-      expect(ofxAudit.payments).toBe(159280.11);
-      expect(ofxAudit.txCount).toBe(98);
-    });
+  it('extracts official totals from PDF', async () => {
+    const bank = await extractBankOfficialTotals(tempPdf);
+    expect(bank.officialSpending).toBe(2179.56);
+    expect(bank.officialPayments).toBe(2396.25);
+    expect(bank.officialDebt).toBe(2179.56);
   });
 
-  describe('verifyStatement', () => {
-    it('should return success true when PDF, CSV, and OFX match perfectly', () => {
-      const result = verifyStatement(samplePdf);
-      expect(result.success).toBe(true);
-      expect(result.rows.length).toBeGreaterThanOrEqual(4);
-      for (const r of result.rows) {
-        expect(r.status).toContain('✅');
-        expect(r.diff).toMatch(/0(,00)?\s*(TL|adet)/);
-      }
-    });
+  it('audits generated CSV and OFX consistently', () => {
+    const csvAudit = auditCsvFile(tempCsv);
+    const ofxAudit = auditOfxFile(tempOfx);
+    expect(csvAudit.spending).toBe(2179.56);
+    expect(csvAudit.payments).toBe(2396.25);
+    expect(ofxAudit.spending).toBe(csvAudit.spending);
+    expect(ofxAudit.txCount).toBe(csvAudit.txCount);
+  });
+
+  it('returns success true when PDF, CSV, and OFX match perfectly', async () => {
+    const result = await verifyStatement(tempPdf);
+    expect(result.success).toBe(true);
+    for (const r of result.rows) {
+      expect(r.status).toContain('✅');
+    }
   });
 });

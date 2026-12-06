@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# ekstre2actual - macOS Quick Action / CLI Helper
+# ekstre2ofx - macOS Quick Action / CLI Helper
 # Converts given PDF statement(s) into OFX 1.02 format and sends a notification.
 # ==============================================================================
 
@@ -27,11 +27,6 @@ if ! command -v npm &>/dev/null; then
   exit 1
 fi
 
-if ! command -v pdftotext &>/dev/null; then
-  osascript -e 'display alert "Hata: pdftotext bulunamadı" message "Lütfen poppler paketinin kurulu olduğundan emin olun."'
-  exit 1
-fi
-
 if [ $# -eq 0 ]; then
   echo "Kullanım: $0 <ekstre_dosyasi.pdf> ..."
   exit 1
@@ -50,13 +45,13 @@ for FILE in "$@"; do
   BASE_NAME="$(basename "$FILE")"
   echo "Dönüştürülüyor: $BASE_NAME"
 
-  # Run ekstre2actual producing OFX
+  # Run ekstre2ofx producing OFX
   npm --prefix "$PROJECT_DIR" start -- "$FILE" --format ofx
 
   if [ $? -eq 0 ]; then
     SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
     # Send macOS native notification banner
-    osascript -e "display notification \"OFX başarıyla oluşturuldu: $BASE_NAME\" with title \"ekstre2actual\" sound name \"Glass\""
+    osascript -e "display notification \"OFX başarıyla oluşturuldu: $BASE_NAME\" with title \"ekstre2ofx\" sound name \"Glass\""
   else
     FAIL_COUNT=$((FAIL_COUNT + 1))
     osascript -e "display alert \"Hata: Ekstre dönüştürülemedi.\" message \"$BASE_NAME işlenirken bir sorun oluştu.\""

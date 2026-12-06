@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as fs from 'fs';
 import * as path from 'path';
 import {
   extractOnPdf,
@@ -11,6 +12,7 @@ describe('Burgan Bank ON Dijital Extractor', () => {
     __dirname,
     '../../../ekstre örnekleri/Kredi Kartı Hesap Özeti.pdf'
   );
+  const hasLocalSamples = fs.existsSync(samplePdf);
 
   describe('parseOnAmount', () => {
     it('should parse standard expense amounts without sign', () => {
@@ -50,9 +52,9 @@ describe('Burgan Bank ON Dijital Extractor', () => {
     });
   });
 
-  describe('extractOnPdf', () => {
-    it('should extract transactions and eliminate cancelling Moka 1.00 pair by default', () => {
-      const { summary, transactions, eliminatedPairs } = extractOnPdf(samplePdf);
+  describe.skipIf(!hasLocalSamples)('extractOnPdf (local samples)', () => {
+    it('should extract transactions and eliminate cancelling Moka 1.00 pair by default', async () => {
+      const { summary, transactions, eliminatedPairs } = await extractOnPdf(samplePdf);
 
       // 5 original txs - 2 eliminated (Moka 1.00 / +1.00) = 3 transactions
       expect(transactions.length).toBe(3);
@@ -63,8 +65,8 @@ describe('Burgan Bank ON Dijital Extractor', () => {
       expect(summary.accountNumber).toBe('3055');
     });
 
-    it('should match bank official debt and spending with 0.00 TL difference', () => {
-      const { summary } = extractOnPdf(samplePdf);
+    it('should match bank official debt and spending with 0.00 TL difference', async () => {
+      const { summary } = await extractOnPdf(samplePdf);
 
       // Official printed Dönem Borcu: 119.99 TL
       expect(summary.periodDebt).toBe(119.99);
@@ -76,8 +78,8 @@ describe('Burgan Bank ON Dijital Extractor', () => {
       expect(summary.totalPayments).toBe(119.99);
     });
 
-    it('should attribute transactions to primary card 3055 and sanal card 4000', () => {
-      const { transactions } = extractOnPdf(samplePdf);
+    it('should attribute transactions to primary card 3055 and sanal card 4000', async () => {
+      const { transactions } = await extractOnPdf(samplePdf);
 
       const paymentTx = transactions.find((t) => t.isPayment);
       expect(paymentTx).toBeDefined();
@@ -98,13 +100,13 @@ describe('Burgan Bank ON Dijital Extractor', () => {
       expect(rewardTx?.notes).toBe('[Kart: ...4000]');
     });
 
-    it('should keep all transactions when eliminateRefundPairs is false', () => {
-      const { transactions } = extractOnPdf(samplePdf, { eliminateRefundPairs: false });
+    it('should keep all transactions when eliminateRefundPairs is false', async () => {
+      const { transactions } = await extractOnPdf(samplePdf, { eliminateRefundPairs: false });
       expect(transactions.length).toBe(5);
     });
 
-    it('should extract correct statement dates', () => {
-      const { summary } = extractOnPdf(samplePdf);
+    it('should extract correct statement dates', async () => {
+      const { summary } = await extractOnPdf(samplePdf);
 
       expect(summary.statementDate).toBe('2026-11-07');
       expect(summary.dueDate).toBe('2026-11-17');

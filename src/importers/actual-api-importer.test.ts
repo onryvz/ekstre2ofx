@@ -54,24 +54,14 @@ describe('actual-api-importer', () => {
       expect(id).toBe('custom-account-id');
     });
 
-    it('should detect account matching "4775" in its name', async () => {
+    it('should select the single active account when only one exists', async () => {
       vi.mocked(api.getAccounts).mockResolvedValue([
-        { id: 'acc-1', name: 'Ziraat Vadesiz', closed: false },
-        { id: 'acc-2', name: 'VakıfBank Reserve (4775)', closed: false },
+        { id: 'acc-1', name: 'Closed Account', closed: true },
+        { id: 'acc-2', name: 'Primary Card', closed: false },
       ] as any);
 
       const id = await resolveTargetAccount();
       expect(id).toBe('acc-2');
-    });
-
-    it('should detect account matching "Vakif" when 4775 is not in name', async () => {
-      vi.mocked(api.getAccounts).mockResolvedValue([
-        { id: 'acc-1', name: 'Ziraat Vadesiz', closed: false },
-        { id: 'acc-3', name: 'VakıfBank Kredi Kartı', closed: false },
-      ] as any);
-
-      const id = await resolveTargetAccount();
-      expect(id).toBe('acc-3');
     });
 
     it('should throw clear error when no matching account found among multiple choices', async () => {

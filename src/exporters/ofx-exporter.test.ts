@@ -72,6 +72,7 @@ describe('ofx-exporter', () => {
           },
         ],
         {
+          bankId: 'vakifbank',
           accountType: 'checking',
           accountNumber: '00158007301313194',
           closingBalance: 979.85,

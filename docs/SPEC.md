@@ -81,13 +81,43 @@ interface DiagnosticReport {
 - [x] OFX 1.02 (CREDITCARD & CHECKING) ve RFC 4180 CSV (UTF-8 BOM) üreticileri.
 - [x] `verifier.ts` tutarlılık denetleyicisi, macOS Quick Action betikleri ve opsiyonel API aktarım eklentisi.
 
-### Faz 1: Çapraz Platform Saf JS Motor, `ekstre2ofx` Geçişi & Sağ Tık Menü (Aktif)
-> *Not: Otomatik klasör izleme (`--watch`) kapsam dışıdır. Geliştirme öncesi 5–7 soruluk keşif mülakatı ve Spec-Gate onayı zorunludur.*
-- [ ] `pdftotext` (`poppler`) bağımlılığının `pdfjs-dist` tabanlı saf JS koordinat motoruyla değiştirilmesi.
-- [ ] Kod içi kişisel sabitlerin (varsayılan kart/hesap numaraları, özel maaş/kurum kuralları, komşu `.env` yolu) konfigürasyon/kural yapısına dışsallaştırılması.
-- [ ] Paket ve CLI adının `ekstre2ofx` olarak güncellenmesi (`ekstre2actual` geriye dönük alias ile).
-- [ ] Gerçek ekstre gerektirmeyen sentetik TSV/PDF test fixture'ları ve GitHub Actions CI iş akışı.
-- [ ] İsteğe bağlı tek tık sağ tık bağlam menüsü kurulumları (macOS Quick Action, Windows Explorer/SendTo, Linux Nautilus/Dolphin/Nemo) ve `npx ekstre2ofx` desteği.
+### Faz 1: Çapraz Platform Saf JS Motor, `ekstre2ofx` Geçişi & Sağ Tık Menü (Aktif — Spec-Gate)
+> *Not: Otomatik klasör izleme (`--watch`) kapsam dışıdır.*
+
+#### 1.1 Saf JS PDF Koordinat Motoru (`src/core/pdf-reader.ts`)
+- **Ortak Çıkarıcı Arayüzü:** Tüm adaptörler (`pdf-extractor.ts`, `checking-extractor.ts`, `ziraat`, `teb`, `on-dijital`, `moneypay`) ve `detector.ts` doğrudan `execFileSync('pdftotext', ...)` çağırmak yerine ortak `readPdfDocument(filePath, options)` arayüzünü kullanır.
+- **Varsayılan Motor (`pdfjs-dist`):** Sayfa bazlı kelime bounding-box koordinatları (`page`, `left`, `top`, `width`, `height`, `text`) ve satır düzeni metni (`layoutText`) saf JS ile üretilir; `poppler` kurulumu gerekmez.
+- **Geçiş/Doğrulama Modu (`--legacy-pdftotext`):** Geçiş sürecinde CLI bayrağı veya `EKSTRE2OFX_PDF_ENGINE=pdftotext` ile eski `pdftotext` motoru seçilebilir; sentetik ve gerçek ekstrelerde `pdfjs-dist` ile `pdftotext` çıktısı karşılaştırılıp doğrulandıktan sonra sonraki sürümde kaldırılır.
+
+#### 1.2 Kullanıcı Konfigürasyonu & Kişisel Sabitlerin Temizliği (`src/core/config.ts`)
+- **Config Keşif Sırası:** `--config <yol>` -> `./.ekstre2ofx.json` -> `~/.ekstre2ofx.json` (hiçbiri yoksa sıfır konfigürasyonla varsayılanlar kullanılır).
+- **Şema (`Ekstre2OfxConfig`):**
+  ```typescript
+  interface PayeeRule {
+    pattern: string;       // Regex veya alt dize
+    payee: string;         // Hedef temiz alacaklı adı
+    isTransfer?: boolean;
+    transferTarget?: string;
+  }
+  interface Ekstre2OfxConfig {
+    primaryCards?: string[];       // Notlarda [Kart: ...] etiketi gizlenecek kart son 4 haneleri
+    payeeRules?: PayeeRule[];      // Kullanıcıya özel maaş/kurum/alacaklı kuralları
+    defaultAccountId?: string;     // Opsiyonel --import hedef hesap ID
+  }
+  ```
+- **Temizlenen Kişisel Sabitler:** `normalizer.ts`, `cli.ts`, `ofx-exporter.ts`, `verifier.ts` ve `actual-api-importer.ts` içindeki hardcoded kart (`4775` vb.), özel kurum (`DHMİ`) ve `../actual-mcp/.env` referansları kaldırılır; kart etiketi gizleme yalnızca `config.primaryCards` (veya belgedeki ana kart tespiti) üzerinden yönetilir.
+
+#### 1.3 `ekstre2ofx` Paket & CLI Geçişi
+- `package.json` `name` ve `bin` alanı yalnızca `ekstre2ofx` olur (`ekstre2actual` alias'ı kaldırılır).
+- `cli.ts` komut adı `ekstre2ofx` olarak güncellenir; `--pdf-engine <auto|pdfjs|pdftotext>` ve `--config <path>` bayrakları eklenir.
+
+#### 1.4 Sentetik Test Fixture'ları & Çapraz Platform Sağ Tık Menü
+- **Çift Katmanlı Test Stratejisi:**
+  - `tests/fixtures/` altında 6 banka adaptörü için gerçek veri içermeyen **anonim sentetik PDF'ler** (ve/veya `pdf-lib` ile test anında üretilen koordinat-uyumlu PDF'ler) + birim fixture'ları eklenir.
+  - Mevcut `ekstre örnekleri/` testleri `describe.skipIf(!hasLocalSamples)` ile korunur; böylece yerel örnek PDF'ler varken gerçek ekstre mutabakatı çalışır, yokken `npm test` CI'da %100 yeşil geçer.
+- **Sağ Tık Bağlam Menüsü (macOS & Windows):**
+  - **macOS:** `scripts/install-macos-quick-action.sh` (veya `~/Library/Services/` içine `.workflow` kuran betik) + güncellenmiş `scripts/convert-to-ofx.sh`.
+  - **Windows:** `scripts/windows/convert-to-ofx.bat` + isteğe bağlı Explorer sağ tık / `SendTo` kurulum betiği (`install-windows-menu.ps1` veya `.reg`). *(Linux dosya yöneticisi entegrasyonu sonraki faza bırakılmıştır.)*
 
 ### Faz 2: Tarayıcı & Yerel Web Arayüzü
 - [ ] Tarayıcıda %100 istemci tarafında çalışan (ve `npx ekstre2ofx ui` ile yerel sunucuda açılabilen) sürükle-bırak Web UI.

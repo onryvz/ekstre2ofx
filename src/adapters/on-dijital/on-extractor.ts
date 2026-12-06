@@ -1,19 +1,10 @@
-import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
-import { StatementSummary, ParsedTransaction, ParseResult } from '../../core/types.js';
+import { StatementSummary, ParsedTransaction, ParseResult, PdfReadOptions } from '../../core/types.js';
 import { parseTurkishAmount } from '../../core/pdf-extractor.js';
 import { eliminateCancellingRefundPairs } from '../../core/normalizer.js';
+import { readPdfDocument } from '../../core/pdf-reader.js';
 
-interface TsvWord {
-  page: number;
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  text: string;
-}
-
-export interface OnExtractOptions {
+export interface OnExtractOptions extends PdfReadOptions {
   eliminateRefundPairs?: boolean;
 }
 
@@ -73,17 +64,15 @@ export function cleanOnPayee(rawDesc: string, isPayment: boolean): string {
 /**
  * Extracts and normalizes transactions from Burgan Bank ON Dijital Credit Card PDF statement.
  */
-export function extractOnPdf(
+export async function extractOnPdf(
   pdfPath: string,
   options: OnExtractOptions = { eliminateRefundPairs: true }
-): ParseResult {
-  // 1. Extract raw layout text for header metadata
-  const rawLayout = execFileSync('pdftotext', ['-layout', pdfPath, '-'], {
-    encoding: 'utf-8',
-  });
+): Promise<ParseResult> {
+  const doc = await readPdfDocument(pdfPath, options);
+  const rawLayout = doc.layoutText;
 
   const cardMatch = rawLayout.match(/Kart\s+Numarası\s*:\s*([0-9*\s]+)/i);
-  let primaryCard = '3055';
+  let primaryCard = '0000';
   if (cardMatch) {
     const clean = cardMatch[1].replace(/\s+/g, '');
     primaryCard = clean.slice(-4);
@@ -104,34 +93,30 @@ export function extractOnPdf(
   const periodDebt = mBorc ? parseTurkishAmount(mBorc[1]) : undefined;
   const minPayment = mAsgari ? parseTurkishAmount(mAsgari[1]) : undefined;
 
-  // 2. Parse TSV words for coordinate-accurate table extraction
-  const tsvOutput = execFileSync('pdftotext', ['-tsv', pdfPath, '-'], {
-    encoding: 'utf-8',
-  });
-
-  const words: TsvWord[] = [];
-  const lines = tsvOutput.split('\n');
-  for (const line of lines) {
-    const parts = line.split('\t');
-    if (parts.length >= 12 && parts[0] === '5') {
-      words.push({
-        page: parseInt(parts[1], 10),
-        top: parseFloat(parts[7]),
-        left: parseFloat(parts[6]),
-        width: parseFloat(parts[8]),
-        height: parseFloat(parts[9]),
-        text: parts[11].trim(),
-      });
-    }
-  }
+  // 2. Coordinate words for table extraction
+  const words = doc.words;
 
   // Page 1 words only
   const page1Words = words.filter((w) => w.page === 1);
 
   // Card header lines: e.g. "5418 75** **** 3055 NOLU" or "4000 NOLU"
-  const cardSectionWords = page1Words.filter(
-    (w) => w.left < 100 && /^\d{4}$/.test(w.text) && w.top > 250 && w.top < 600
+  const noluWords = page1Words.filter(
+    (w) => /^NOLU$/i.test(w.text) && w.top > 250 && w.top < 600
   );
+  const cardSectionWords = noluWords
+    .map((nolu) => {
+      const sameLineFourDigits = page1Words
+        .filter(
+          (w) =>
+            Math.abs(w.top - nolu.top) < 4 &&
+            w.left < nolu.left &&
+            /^\d{4}$/.test(w.text)
+        )
+        .sort((a, b) => b.left - a.left);
+      return sameLineFourDigits[0];
+    })
+    .filter((w): w is NonNullable<typeof w> => Boolean(w))
+    .sort((a, b) => a.top - b.top);
 
   // Transaction dates: format DD/MM/YYYY at 35 <= left < 80
   const dateWords = page1Words

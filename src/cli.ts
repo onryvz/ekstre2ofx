@@ -14,22 +14,26 @@ import { exportToCsvFile } from './exporters/csv-exporter.js';
 import { exportToOfxFile } from './exporters/ofx-exporter.js';
 import { importToActual } from './importers/actual-api-importer.js';
 import { generateBaseFilename } from './core/filename-generator.js';
-import { ParseResult, StatementSummary } from './core/types.js';
+import { loadConfig } from './core/config.js';
+import { ParseResult, PdfEngineMode, PdfReadOptions, StatementSummary } from './core/types.js';
 
 const program = new Command();
 
 program
-  .name('ekstre2actual')
-  .description('Turkish Bank Statement Importer & Converter for Actual Budget')
-  .version('1.0.0')
+  .name('ekstre2ofx')
+  .description('Turkish Bank Statement PDF/XLSX to OFX 1.02 & CSV Converter')
+  .version('1.1.0')
   .argument('<filePath>', 'Path to the statement PDF/Excel file')
   .option('-o, --output-dir <dir>', 'Directory to save output files (defaults to input file directory)')
   .option('--format <format>', 'Export format: "both", "csv", or "ofx"', 'both')
+  .option('--config <path>', 'Path to optional .ekstre2ofx.json config file')
+  .option('--pdf-engine <engine>', 'PDF engine: "auto", "pdfjs", or "pdftotext"', 'auto')
+  .option('--legacy-pdftotext', 'Use legacy pdftotext binary instead of pure-JS pdfjs-dist', false)
   .option('--skip-payments', 'Skip payment/transfer transactions', false)
   .option('--keep-refund-pairs', 'Do not eliminate matching same-statement expense and refund pairs', false)
-  .option('--import', 'Directly import transactions into Actual Budget via API', false)
-  .option('--dry-run', 'Preview the Actual Budget import without making changes', false)
-  .option('--account-id <id>', 'Actual Budget Account ID (optional, auto-detected if omitted)')
+  .option('--import', 'Directly import transactions via optional API plugin', false)
+  .option('--dry-run', 'Preview the API import without making changes', false)
+  .option('--account-id <id>', 'Target API Account ID (optional)')
   .option('--legacy-name', 'Use original file basename with .actual suffix', false)
   .action(async (filePathArg: string, options) => {
     try {
@@ -39,10 +43,16 @@ program
         process.exit(1);
       }
 
+      const config = loadConfig(options.config);
+      const engine: PdfEngineMode = options.legacyPdftotext
+        ? 'pdftotext'
+        : (options.pdfEngine as PdfEngineMode) || 'auto';
+      const pdfOptions: PdfReadOptions = { engine };
+
       console.log(`\n📄 Belge inceleniyor: \x1b[36m${path.basename(resolvedPath)}\x1b[0m`);
 
       // 1. Detect bank and document type
-      const detected = detectDocument(resolvedPath);
+      const detected = await detectDocument(resolvedPath, pdfOptions);
       console.log(
         `🔍 Algılandı: \x1b[32m${detected.accountName || detected.bankId}\x1b[0m (${
           detected.accountType === 'checking' ? 'Vadesiz Hesap' : 'Kredi Kartı'
@@ -53,12 +63,19 @@ program
 
       // 2. Route to appropriate extractor
       if (detected.bankId === 'vakifbank' && detected.accountType === 'checking') {
-        parseResult = extractVakifCheckingPdf(resolvedPath);
+        parseResult = await extractVakifCheckingPdf(resolvedPath, {
+          ...pdfOptions,
+          payeeRules: config.payeeRules,
+        });
         printCheckingSummary(parseResult.summary, options.skipPayments);
       } else if (detected.bankId === 'vakifbank' && detected.accountType === 'credit_card') {
-        const { rows, summary: rawSummary } = extractFromPdf(resolvedPath);
+        const { rows, summary: rawSummary } = await extractFromPdf(resolvedPath, pdfOptions);
+        if (!rawSummary.accountNumber && detected.identifier) {
+          rawSummary.accountNumber = detected.identifier;
+        }
         const normalized = normalizeStatement(rows, rawSummary, {
           eliminateRefundPairs: !options.keepRefundPairs,
+          primaryCards: config.primaryCards,
         });
         parseResult = normalized;
         printCreditCardSummary(
@@ -67,16 +84,19 @@ program
           normalized.eliminatedPairs
         );
       } else if (detected.bankId === 'ziraat' && detected.accountType === 'credit_card') {
-        parseResult = extractZiraatPdf(resolvedPath);
+        parseResult = await extractZiraatPdf(resolvedPath, pdfOptions);
         printCreditCardSummary(parseResult.summary, options.skipPayments);
       } else if (detected.bankId === 'teb' && detected.accountType === 'credit_card') {
-        parseResult = extractTebPdf(resolvedPath);
+        parseResult = await extractTebPdf(resolvedPath, pdfOptions);
         printCreditCardSummary(parseResult.summary, options.skipPayments);
       } else if (detected.bankId === 'on_dijital' && detected.accountType === 'credit_card') {
-        parseResult = extractOnPdf(resolvedPath);
+        parseResult = await extractOnPdf(resolvedPath, {
+          ...pdfOptions,
+          eliminateRefundPairs: !options.keepRefundPairs,
+        });
         printCreditCardSummary(parseResult.summary, options.skipPayments);
       } else if (detected.bankId === 'moneypay' && detected.accountType === 'checking') {
-        parseResult = extractMoneyPayPdf(resolvedPath);
+        parseResult = await extractMoneyPayPdf(resolvedPath, pdfOptions);
         printCheckingSummary(parseResult.summary, options.skipPayments);
       } else {
         throw new Error(
@@ -124,7 +144,7 @@ program
       if (options.import || options.dryRun) {
         console.log('\n🔗 Actual Budget API bağlantısı kuruluyor...');
         const importRes = await importToActual(transactions, {
-          accountId: options.accountId,
+          accountId: options.accountId || config.defaultAccountId,
           dryRun: options.dryRun,
           skipPayments: options.skipPayments,
         });
@@ -184,7 +204,10 @@ function printCreditCardSummary(
   if (summary.cardTotals && Object.keys(summary.cardTotals).length > 0) {
     console.log(`\n  \x1b[1mKart Kırılımı:\x1b[0m`);
     for (const [card, tot] of Object.entries(summary.cardTotals)) {
-      const label = card === '4775' ? 'Ana Kart (4775)' : `Ek/Sanal Kart (${card})`;
+      const label =
+        summary.accountNumber && card === summary.accountNumber
+          ? `Ana Kart (${card})`
+          : `Kart (${card})`;
       console.log(
         `    • ${label.padEnd(24)}: ${tot.toLocaleString('tr-TR', { minimumFractionDigits: 2 })} TL`
       );

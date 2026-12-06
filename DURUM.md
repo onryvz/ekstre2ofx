@@ -1,21 +1,21 @@
 # 🧭 Proje Durum Raporu (`DURUM.md`)
 
-**Proje:** `ekstre2ofx` *(geçiş adı: `ekstre2actual`)*  
+**Proje:** `ekstre2ofx`  
 **Sürüm:** `v1.1.0`  
 **Son Güncelleme:** 2026-12-06  
-**Aktif Dal:** `main`  
-**Aktif Faz:** Faz 1 — Çapraz Platform Saf JS Motor, `ekstre2ofx` Geçişi & Sağ Tık Menü *(Keşif Mülakatı Bekleniyor)*  
+**Aktif Dal:** `feature/faz-1-cross-platform`  
+**Aktif Faz:** Faz 1 Tamamlandı *(Commit & `main`'e birleştirme onayı bekleniyor)* — Sıradaki: Faz 2 (Web Arayüzü)  
 
 ---
 
 ## 📊 Genel İlerleme Özeti
 
-- **Tamamlanan Fazlar:** Faz 0 (`v1.1.0` — Çekirdek CLI + 6 Banka Adaptörü + OFX/CSV + Verifier)
-- **Aktif Görev:** SDD yapısına geçiş tamamlandı; GitHub private repo yüklemesi sonrası Faz 1 keşif mülakatı başlatılacak.
+- **Tamamlanan Fazlar:** Faz 0 (Çekirdek CLI + 6 Adaptör), Faz 1 (Saf JS `pdfjs-dist` Motoru + Konfigürasyon + Sentetik CI + Sağ Tık Menüleri)
+- **Aktif Görev:** Faz 1 doğrulamalarının tamamlanması ve kullanıcı commit onayı.
 - **Tip Denetimi:** `npm run type-check` (`tsc --noEmit`) — 0 hata.
 - **Test Durumu:**
-  - Çekirdek birim testleri (`normalizer`, `filename-generator`, `csv-exporter`, `ofx-exporter`, `actual-api-importer` vb.) bağımsız çalışır.
-  - Adaptör ve çoklu ekstre doğrulama testleri (`9` test dosyası) yerel `ekstre örnekleri/` dizini mevcut olduğunda tam uçtan uca doğrulama yapar (Faz 1'de sentetik CI fixture'ları eklenecektir).
+  - `src/core/synthetic-adapters.test.ts` ile tüm 6 banka adaptörü gerçek ekstre dosyası olmadan saf JS `pdfjs-dist` ile test edilmektedir.
+  - Yerel `ekstre örnekleri/` dizini mevcutsa gerçek ekstre testleri de otomatik çalışır, yoksa `skipIf` ile atlanır.
 
 ---
 
@@ -24,7 +24,7 @@
 | Banka / Kurum | Hesap Türü | Öne Çıkan Özellikler |
 | :--- | :--- | :--- |
 | **VakıfBank** | Kredi Kartı | Çift sayı formatı, ana/ek/sanal kart ayrımı, taksit tarih öteleme, iade çifti eleme |
-| **VakıfBank** | Vadesiz TL (PDF/XLSX) | FAST/virman temizleme, kredi kartı borç ödemesi transfer etiketleme, bakiye mutabakatı |
+| **VakıfBank** | Vadesiz TL (PDF/XLSX) | FAST/virman temizleme, kredi kartı borç ödemesi transfer etiketleme, özel `payeeRules` |
 | **Ziraat Bankası** | Bankkart (Kredi Kartı) | Ana/sanal kart kırılımı, temiz payee ve işlem notu |
 | **CEPTETEB** | Dijital Kredi Kartı | Taksit ve ilk işlem tarihi ayrıştırma, sanal kart etiketleme |
 | **Burgan Bank ON Dijital** | Kredi Kartı | Kampanya iadesi, sanal kart etiketleme, iptal/iade çifti eleme |
@@ -32,15 +32,7 @@
 
 ---
 
-## 📌 Son Yapılan İşlemler
-
-- Proje Spec-Driven Development (SDD) yapısına geçirildi (`AGENTS.md`, `docs/SPEC.md`, `docs/TASKS.md`, `DURUM.md`, `GUNLUK.md`).
-- Gerçek banka ekstreleri (`ekstre örnekleri/`) Git geçmişinden tamamen temizlendi, `.gitignore` güncellendi ve `master` dalı `main` olarak yeniden adlandırıldı.
-- Açık kaynak hazırlığı için `MIT` `LICENSE` ve `.env.example` eklendi; dokümanlardaki mutlak yerel yollar genelleştirildi.
-
----
-
 ## 🎯 Sıradaki Öncelikli Adımlar
 
-1. Çalışma ağacındaki SDD değişikliklerinin kullanıcı tarafından incelenip commit onayının verilmesi ve GitHub'a (`private`) yüklenmesi.
-2. **Faz 1** için 5–7 soruluk keşif mülakatının başlatılması (`pdfjs-dist` geçişi, kişisel sabitlerin dışsallaştırılması, `ekstre2ofx` isimlendirme ve sağ tık menü kurulumları).
+1. Kullanıcının Faz 1 değişikliklerini test edip `feature/faz-1-cross-platform` dalında commit & `main`'e birleştirme onayı vermesi.
+2. **Faz 2 (Tarayıcı & Yerel Web Arayüzü)** için 5–7 soruluk keşif mülakatının başlatılması.

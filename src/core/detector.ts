@@ -1,15 +1,18 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { execFileSync } from 'child_process';
-import { DetectedDocument, BankId, AccountType } from './types.js';
+import { DetectedDocument, PdfReadOptions } from './types.js';
+import { readPdfDocument } from './pdf-reader.js';
 
 /**
- * Universal Document Detector for ekstre2actual.
+ * Universal Document Detector for ekstre2ofx.
  * Sniffs a file (PDF, XLSX, CSV) and automatically detects the bank,
  * account type (credit card vs checking), and identifying number (card / account).
  */
 
-export function detectDocument(filePath: string): DetectedDocument {
+export async function detectDocument(
+  filePath: string,
+  pdfOptions?: PdfReadOptions
+): Promise<DetectedDocument> {
   if (!fs.existsSync(filePath)) {
     throw new Error(`Dosya bulunamadı: ${filePath}`);
   }
@@ -21,7 +24,7 @@ export function detectDocument(filePath: string): DetectedDocument {
   }
 
   if (ext === '.pdf') {
-    return detectPdfDocument(filePath);
+    return detectPdfDocument(filePath, pdfOptions);
   }
 
   return {
@@ -32,32 +35,24 @@ export function detectDocument(filePath: string): DetectedDocument {
   };
 }
 
-function detectPdfDocument(filePath: string): DetectedDocument {
+async function detectPdfDocument(
+  filePath: string,
+  pdfOptions?: PdfReadOptions
+): Promise<DetectedDocument> {
   let firstPageText = '';
   try {
-    firstPageText = execFileSync(
-      'pdftotext',
-      ['-l', '1', '-layout', filePath, '-'],
-      { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }
-    );
+    const doc = await readPdfDocument(filePath, pdfOptions);
+    firstPageText = doc.firstPageLayoutText || doc.layoutText;
   } catch {
-    // If pdftotext fails, try reading full text
-    try {
-      firstPageText = execFileSync('pdftotext', ['-layout', filePath, '-'], {
-        encoding: 'utf-8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      });
-    } catch {
-      return {
-        bankId: 'unknown',
-        accountType: 'credit_card',
-        confidence: 0,
-        format: 'pdf',
-      };
-    }
+    return {
+      bankId: 'unknown',
+      accountType: 'credit_card',
+      confidence: 0,
+      format: 'pdf',
+    };
   }
 
-  const text = firstPageText.toLowerCase();
+  const text = firstPageText.replace(/\s+/g, ' ').toLowerCase();
 
   // 1. VakıfBank Checking Account (Vadesiz TL Hesap Hareketleri)
   if (
@@ -110,7 +105,7 @@ function detectPdfDocument(filePath: string): DetectedDocument {
     text.includes('ziraat bankası') ||
     (text.includes('bankkart lira') && text.includes('dönem borcu'))
   ) {
-    // Card format: 5309-####-####-1040
+    // Card format: XXXX-####-####-XXXX
     const cardMatch = firstPageText.match(/([0-9]{4}[-#*]+([0-9]{4}))/);
     let cardLast4: string | undefined;
     if (cardMatch) {
@@ -160,7 +155,7 @@ function detectPdfDocument(filePath: string): DetectedDocument {
     text.includes('on dijital') ||
     (text.includes('kredi kartı hesap özeti') && text.includes('burgan'))
   ) {
-    // Card format: 5418 75** **** 3055
+    // Card format: XXXX XX** **** XXXX
     const cardMatch = firstPageText.match(/Kart\s+Numarası\s*:\s*([0-9*\s]+)/i);
     let cardLast4: string | undefined;
     if (cardMatch) {
@@ -209,7 +204,7 @@ function detectPdfDocument(filePath: string): DetectedDocument {
 function detectExcelDocument(filePath: string): DetectedDocument {
   const baseName = path.basename(filePath);
 
-  // If filename matches VakıfBank account pattern (e.g. 00158007301313194.xlsx)
+  // If filename matches VakıfBank account pattern (e.g. 00158XXXXXXXXXXXX.xlsx)
   if (/^00158[0-9]+\.xlsx?$/i.test(baseName)) {
     const accNumber = baseName.replace(/\.xlsx?$/i, '');
     return {

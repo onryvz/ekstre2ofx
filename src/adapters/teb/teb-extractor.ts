@@ -1,16 +1,7 @@
-import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
-import { StatementSummary, ParsedTransaction, ParseResult } from '../../core/types.js';
+import { StatementSummary, ParsedTransaction, ParseResult, PdfReadOptions } from '../../core/types.js';
 import { parseTurkishAmount } from '../../core/pdf-extractor.js';
-
-interface TsvWord {
-  page: number;
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  text: string;
-}
+import { readPdfDocument } from '../../core/pdf-reader.js';
 
 /**
  * Parses TEB / CEPTETEB monetary amounts:
@@ -125,14 +116,15 @@ export function cleanTebPayeeAndInstallment(
 /**
  * Extracts and normalizes transactions from CEPTETEB Digital Credit Card PDF statement.
  */
-export function extractTebPdf(pdfPath: string): ParseResult {
-  // 1. Extract raw layout text for header and summary parsing
-  const rawLayout = execFileSync('pdftotext', ['-layout', pdfPath, '-'], {
-    encoding: 'utf-8',
-  });
+export async function extractTebPdf(
+  pdfPath: string,
+  pdfOptions?: PdfReadOptions
+): Promise<ParseResult> {
+  const doc = await readPdfDocument(pdfPath, pdfOptions);
+  const rawLayout = doc.layoutText;
 
   const primaryCardMatch = rawLayout.match(/Kart\s+Numarası\s+([0-9*]+)/i);
-  const primaryCard = primaryCardMatch ? primaryCardMatch[1].slice(-4) : '7433';
+  const primaryCard = primaryCardMatch ? primaryCardMatch[1].slice(-4) : '0000';
 
   const mBorc = rawLayout.match(/Dönem\s+Borcu\s+(?:TL\.?)?([0-9.,-]+)/i);
   const mAsgari = rawLayout.match(/Minimum\s+Ödeme\s+Tutarı\s+(?:TL\.?)?([0-9.,-]+)/i);
@@ -151,26 +143,8 @@ export function extractTebPdf(pdfPath: string): ParseResult {
 
   const statementYear = statementDate ? parseInt(statementDate.substring(0, 4), 10) : new Date().getFullYear();
 
-  // 2. Parse TSV words for coordinate-accurate transaction extraction
-  const tsvOutput = execFileSync('pdftotext', ['-tsv', pdfPath, '-'], {
-    encoding: 'utf-8',
-  });
-
-  const words: TsvWord[] = [];
-  const lines = tsvOutput.split('\n');
-  for (const line of lines) {
-    const parts = line.split('\t');
-    if (parts.length >= 12 && parts[0] === '5') {
-      words.push({
-        page: parseInt(parts[1], 10),
-        top: parseFloat(parts[7]),
-        left: parseFloat(parts[6]),
-        width: parseFloat(parts[8]),
-        height: parseFloat(parts[9]),
-        text: parts[11].trim(),
-      });
-    }
-  }
+  // 2. Coordinate words for table extraction
+  const words = doc.words;
 
   // Filter words belonging to Page 1
   const page1Words = words.filter((w) => w.page === 1);

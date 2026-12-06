@@ -1,5 +1,11 @@
 # 📔 Geliştirme Günlüğü (`GUNLUK.md`)
 
+### [2026-12-06] - Faz 1: Saf JS `pdfjs-dist` Motoru, Konfigürasyon & Çapraz Platform Sağ Tık
+- `pdftotext` (`poppler`) bağımlılığı `src/core/pdf-reader.ts` üzerinden saf JS `pdfjs-dist` koordinat motoruna geçirildi (`--legacy-pdftotext` geçiş modu korundu).
+- `src/core/config.ts` (`--config`, `~/.ekstre2ofx.json`) eklendi; kod içindeki kişisel sabitler (`4775`, `DHMİ`, `../actual-mcp/.env`) kaldırıldı ve paket/CLI adı `ekstre2ofx` olarak güncellendi.
+- 6 banka adaptörünün tamamı için `pdf-lib` tabanlı anonim sentetik PDF test paketi (`src/core/synthetic-adapters.test.ts`) ve `.github/workflows/ci.yml` eklendi.
+- macOS (`scripts/install-macos-quick-action.sh`) ve Windows (`scripts/windows/convert-to-ofx.bat`, `install-context-menu.ps1`) tek komut sağ tık menü kurulumları eklendi.
+
 ### [2026-12-06] - SDD Yapısına Geçiş ve GitHub Gizlilik Hazırlığı
 - Proje **Spec-Driven Development (SDD)** yapısına geçirildi: tek doğruluk kaynağı olarak `AGENTS.md` anayasası, `docs/SPEC.md`, `docs/TASKS.md`, `DURUM.md` ve `GUNLUK.md` oluşturuldu; eski `STATUS.md` ve `ROADMAP.md` kaldırıldı.
 - Ürün vizyonu genel çapraz platform **Türk Bankası -> OFX 1.02 / CSV Çevirici (`ekstre2ofx`)** olarak yeniden tanımlandı (opsiyonel API aktarım eklentisi korunarak; `--watch` kapsam dışı bırakıldı, Web UI + sağ tık menüsü + açık onaylı telemetri/PDF gönderimi yol haritasına eklendi).

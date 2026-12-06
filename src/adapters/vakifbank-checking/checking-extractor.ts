@@ -1,60 +1,38 @@
 import * as fs from 'fs';
-import { execFileSync } from 'child_process';
 import {
   ParsedTransaction,
   ParseResult,
+  PayeeRule,
+  PdfReadOptions,
   StatementSummary,
 } from '../../core/types.js';
 import { parseTurkishAmount } from '../../core/pdf-extractor.js';
+import { readPdfDocument } from '../../core/pdf-reader.js';
 import { cleanCheckingPayee } from './payee-cleaner.js';
 
-interface TsvWord {
-  page: number;
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  text: string;
+export interface CheckingExtractOptions extends PdfReadOptions {
+  payeeRules?: PayeeRule[];
 }
 
 /**
  * Extracts and structures transactions from a VakıfBank Checking Account PDF (Hesap Hareketleri).
  */
-export function extractVakifCheckingPdf(filePath: string): ParseResult {
+export async function extractVakifCheckingPdf(
+  filePath: string,
+  options: CheckingExtractOptions = {}
+): Promise<ParseResult> {
   if (!fs.existsSync(filePath)) {
     throw new Error(`Dosya bulunamadı: ${filePath}`);
   }
 
-  const tsvOutput = execFileSync('pdftotext', ['-tsv', filePath, '-'], {
-    encoding: 'utf-8',
-  });
-
-  const lines = tsvOutput.split('\n');
-  const words: TsvWord[] = [];
-
-  for (const line of lines) {
-    const parts = line.split('\t');
-    if (parts.length >= 12 && parts[0] === '5') {
-      words.push({
-        page: parseInt(parts[1], 10),
-        top: parseFloat(parts[7]),
-        left: parseFloat(parts[6]),
-        width: parseFloat(parts[8]),
-        height: parseFloat(parts[9]),
-        text: parts[11].trim(),
-      });
-    }
-  }
+  const doc = await readPdfDocument(filePath, options);
+  const words = doc.words;
 
   // 1. Extract metadata from header (Page 1) via layout
-  const layoutHeader = execFileSync(
-    'pdftotext',
-    ['-l', '1', '-layout', filePath, '-'],
-    { encoding: 'utf-8' }
-  );
+  const layoutHeader = doc.firstPageLayoutText || doc.layoutText;
 
   const accNoMatch = layoutHeader.match(/Hesap\s+No\s*:\s*([0-9]+)/i);
-  const accountNumber = accNoMatch ? accNoMatch[1] : '00158007301313194';
+  const accountNumber = accNoMatch ? accNoMatch[1] : 'Vadesiz';
 
   const balanceMatch = layoutHeader.match(/Bakiye\s*:\s*([0-9.,]+)\s*TL/i);
   const closingBalance = balanceMatch ? parseTurkishAmount(balanceMatch[1]) : 0;
@@ -122,7 +100,7 @@ export function extractVakifCheckingPdf(filePath: string): ParseResult {
     const isoDate = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}`;
 
     // Clean payee and detect transfers
-    const cleaned = cleanCheckingPayee(islemAdi, subDesc);
+    const cleaned = cleanCheckingPayee(islemAdi, subDesc, options.payeeRules);
 
     if (amount > 0) {
       totalInflow += amount;

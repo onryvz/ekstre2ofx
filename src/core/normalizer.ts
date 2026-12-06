@@ -7,6 +7,10 @@ export interface NormalizeOptions {
    * If true (default), eliminates matching expense and refund pairs occurring within the same statement.
    */
   eliminateRefundPairs?: boolean;
+  /**
+   * Primary card last-4 digits whose [Kart: ...] note tag should be omitted.
+   */
+  primaryCards?: string[];
 }
 
 /**
@@ -40,7 +44,7 @@ export function normalizeStatement(
     // Inflows, refunds, discounts, and payments (credit) are POSITIVE numbers (+159280.11, +96.00).
     const amount = isCredit ? Math.abs(numericAmount) : -Math.abs(numericAmount);
 
-    const card = raw.card || '4775';
+    const card = raw.card || summaryInfo.accountNumber || '0000';
 
     if (isPayment) {
       totalPayments += Math.abs(numericAmount);
@@ -73,8 +77,12 @@ export function normalizeStatement(
         noteParts.push(`[İlk İşlem: ${raw.date}]`);
       }
     }
-    // Tag the specific card used for virtual / ek cards only (primary card 4775 is omitted)
-    if (card !== '4775') {
+    // Tag the specific card used for virtual / ek cards only (primary card is omitted)
+    const primarySet = new Set<string>(options.primaryCards || []);
+    if (summaryInfo.accountNumber) {
+      primarySet.add(summaryInfo.accountNumber);
+    }
+    if (card !== '0000' && !primarySet.has(card)) {
       noteParts.push(`[Kart: ...${card}]`);
     }
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# ekstre2actual - Direct API Import Action
+# ekstre2ofx - Direct API Import Action (Optional)
 # Directly imports transactions into Actual Budget and sends a notification.
 # ==============================================================================
 
@@ -27,11 +27,6 @@ if ! command -v npm &>/dev/null; then
   exit 1
 fi
 
-if ! command -v pdftotext &>/dev/null; then
-  osascript -e 'display alert "Hata: pdftotext bulunamadı" message "Lütfen poppler paketinin kurulu olduğundan emin olun."'
-  exit 1
-fi
-
 if [ $# -eq 0 ]; then
   echo "Kullanım: $0 <ekstre_dosyasi.pdf> ..."
   exit 1
@@ -55,7 +50,7 @@ for FILE in "$@"; do
 
   if [ $? -eq 0 ]; then
     SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
-    osascript -e "display notification \"Actual Budget'a başarıyla aktarıldı: $BASE_NAME\" with title \"ekstre2actual\" sound name \"Glass\""
+    osascript -e "display notification \"Başarıyla aktarıldı: $BASE_NAME\" with title \"ekstre2ofx\" sound name \"Glass\""
   else
     FAIL_COUNT=$((FAIL_COUNT + 1))
     osascript -e "display alert \"Hata: Actual aktarımı başarısız.\" message \"$BASE_NAME işlenirken bir sorun oluştu.\""

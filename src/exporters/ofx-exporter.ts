@@ -41,7 +41,7 @@ export function generateOfx(
   const dtEnd = dates.length > 0 ? formatOfxDate(dates[dates.length - 1]) : now;
 
   const isChecking = summary?.accountType === 'checking';
-  const acctId = summary?.accountNumber || transactions[0]?.cardNumber || '4775';
+  const acctId = summary?.accountNumber || transactions[0]?.cardNumber || '0000';
   const balance = isChecking
     ? (summary?.closingBalance ?? 0).toFixed(2)
     : summary?.periodDebt !== undefined
@@ -72,7 +72,7 @@ export function generateOfx(
     );
   }
 
-  const bankIdTag = escapeOfx((summary?.bankId || 'vakifbank').toUpperCase());
+  const bankIdTag = escapeOfx((summary?.bankId || 'BANK').toUpperCase());
 
   const accountMsgBlock = isChecking
     ? [

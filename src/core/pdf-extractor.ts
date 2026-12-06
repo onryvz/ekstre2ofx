@@ -1,77 +1,35 @@
-import { execFileSync } from 'child_process';
-import { RawParsedRow, StatementSummary } from './types.js';
-
-interface TSVWord {
-  page: number;
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  text: string;
-}
+import { PdfReadOptions, RawParsedRow, StatementSummary } from './types.js';
+import { PdfWord, readPdfDocument } from './pdf-reader.js';
 
 interface VisualRow {
   top: number;
-  words: TSVWord[];
+  words: PdfWord[];
 }
 
 /**
- * Extracts raw transaction rows and metadata from a VakifBank statement PDF using pdftotext TSV mode.
+ * Extracts raw transaction rows and metadata from a VakifBank statement PDF.
  *
  * @param pdfPath - Absolute or relative path to the PDF file
+ * @param pdfOptions - Optional PDF engine selection
  * @returns Raw parsed rows and extracted statement summary
  */
-export function extractFromPdf(pdfPath: string): {
+export async function extractFromPdf(
+  pdfPath: string,
+  pdfOptions?: PdfReadOptions
+): Promise<{
   rows: RawParsedRow[];
   summary: Partial<StatementSummary>;
-} {
-  // Execute pdftotext in TSV mode
-  const tsvOutput = execFileSync('pdftotext', ['-tsv', pdfPath, '-'], {
-    encoding: 'utf-8',
-    maxBuffer: 50 * 1024 * 1024,
-  });
-
-  const words = parseTsvWords(tsvOutput);
-  const visualRows = groupWordsIntoRows(words);
+}> {
+  const doc = await readPdfDocument(pdfPath, pdfOptions);
+  const visualRows = groupWordsIntoRows(doc.words);
   return processVisualRows(visualRows);
-}
-
-/**
- * Parse TSV output from pdftotext into structured TSVWord items.
- */
-function parseTsvWords(tsvContent: string): TSVWord[] {
-  const lines = tsvContent.split('\n');
-  const words: TSVWord[] = [];
-
-  for (const line of lines) {
-    if (!line.trim()) continue;
-    const cols = line.split('\t');
-    if (cols.length < 12 || cols[0] !== '5') {
-      // Level 5 represents a word
-      continue;
-    }
-
-    const text = cols[11]?.trim();
-    if (!text) continue;
-
-    words.push({
-      page: parseInt(cols[1], 10),
-      left: parseFloat(cols[6]),
-      top: parseFloat(cols[7]),
-      width: parseFloat(cols[8]),
-      height: parseFloat(cols[9]),
-      text,
-    });
-  }
-
-  return words;
 }
 
 /**
  * Groups words by page and vertical (top) coordinate to reconstruct visual lines.
  */
-function groupWordsIntoRows(words: TSVWord[]): Array<{ page: number; row: VisualRow }> {
-  const pages = new Map<number, TSVWord[]>();
+function groupWordsIntoRows(words: PdfWord[]): Array<{ page: number; row: VisualRow }> {
+  const pages = new Map<number, PdfWord[]>();
   for (const word of words) {
     const list = pages.get(word.page) ?? [];
     list.push(word);
@@ -112,7 +70,7 @@ function processVisualRows(visualRows: Array<{ page: number; row: VisualRow }>):
 } {
   const rawRows: RawParsedRow[] = [];
   const cardTotals: Record<string, number> = {};
-  let currentCard = '4775'; // Default primary card fallback
+  let currentCard = '0000'; // Default primary card fallback until Kart No is detected
 
   const summary: Partial<StatementSummary> = {
     cardTotals,

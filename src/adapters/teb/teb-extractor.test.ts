@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as fs from 'fs';
 import * as path from 'path';
 import {
   extractTebPdf,
@@ -11,6 +12,7 @@ describe('TEB / CEPTETEB Extractor', () => {
     __dirname,
     '../../../ekstre örnekleri/BKK_20261006_H_TL_19978639.PDF'
   );
+  const hasLocalSamples = fs.existsSync(samplePdf);
 
   describe('parseTebAmount', () => {
     it('should parse standard Turkish decimal format', () => {
@@ -63,9 +65,9 @@ describe('TEB / CEPTETEB Extractor', () => {
     });
   });
 
-  describe('extractTebPdf', () => {
-    it('should extract all non-zero transactions from CEPTETEB statement', () => {
-      const { summary, transactions } = extractTebPdf(samplePdf);
+  describe.skipIf(!hasLocalSamples)('extractTebPdf (local samples)', () => {
+    it('should extract all non-zero transactions from CEPTETEB statement', async () => {
+      const { summary, transactions } = await extractTebPdf(samplePdf);
 
       // 1 payment + 2 spendings = 3 transactions (opening balance 10.617,52 row is excluded)
       expect(transactions.length).toBe(3);
@@ -75,8 +77,8 @@ describe('TEB / CEPTETEB Extractor', () => {
       expect(summary.accountNumber).toBe('7433');
     });
 
-    it('should match bank official totals with 0.00 TL difference', () => {
-      const { summary } = extractTebPdf(samplePdf);
+    it('should match bank official totals with 0.00 TL difference', async () => {
+      const { summary } = await extractTebPdf(samplePdf);
 
       // Official printed Dönem Harcamalarınız: 10.617,51 TL
       expect(summary.totalSpending).toBe(10617.51);
@@ -88,8 +90,8 @@ describe('TEB / CEPTETEB Extractor', () => {
       expect(summary.totalPayments).toBe(10617.52);
     });
 
-    it('should attribute spending correctly across primary and secondary cards', () => {
-      const { summary, transactions } = extractTebPdf(samplePdf);
+    it('should attribute spending correctly across primary and secondary cards', async () => {
+      const { summary, transactions } = await extractTebPdf(samplePdf);
 
       expect(summary.cardTotals!['7433']).toBe(867.51);
       expect(summary.cardTotals!['2464']).toBe(9750.0);
@@ -116,8 +118,8 @@ describe('TEB / CEPTETEB Extractor', () => {
       expect(paymentTx?.cleanPayee).toBe('ÖDEMENİZ İÇİN TEŞEKKÜRLER');
     });
 
-    it('should extract correct statement dates', () => {
-      const { summary } = extractTebPdf(samplePdf);
+    it('should extract correct statement dates', async () => {
+      const { summary } = await extractTebPdf(samplePdf);
 
       expect(summary.statementDate).toBe('2026-10-06');
       expect(summary.dueDate).toBe('2026-10-16');

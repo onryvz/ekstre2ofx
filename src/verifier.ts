@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { execFileSync } from 'child_process';
 import { parseTurkishAmount } from './core/pdf-extractor.js';
+import { readPdfDocument } from './core/pdf-reader.js';
 import { detectDocument } from './core/detector.js';
 import { generateBaseFilename } from './core/filename-generator.js';
 
@@ -43,7 +43,7 @@ export function auditCsvFile(csvPath: string): {
 
     // Extract card number from notes: [Kart: ...2300]
     const cardMatch = notes.match(/\[Kart:\s*\.{3}(\d{4})\]/);
-    const card = cardMatch ? cardMatch[1] : '4775';
+    const card = cardMatch ? cardMatch[1] : '0000';
 
     if (payee.includes('ÖDEMENİZ İÇİN TEŞEKKÜRLER')) {
       payments += Math.abs(amount);
@@ -109,15 +109,14 @@ export function auditOfxFile(ofxPath: string): {
 /**
  * Extracts bank official statement numbers from PDF text.
  */
-export function extractBankOfficialTotals(pdfPath: string): {
+export async function extractBankOfficialTotals(pdfPath: string): Promise<{
   officialSpending: number;
   officialPayments: number;
   officialDebt: number;
   cardTotals: Record<string, number>;
-} {
-  const rawText = execFileSync('pdftotext', ['-layout', pdfPath, '-'], {
-    encoding: 'utf-8',
-  });
+}> {
+  const doc = await readPdfDocument(pdfPath);
+  const rawText = doc.layoutText;
 
   const mDii = rawText.match(/Dönem Içi Islemler\s+([0-9.,]+)/);
   const mOde = rawText.match(/Ödemeler\s+\+?([0-9.,]+)/);
@@ -171,13 +170,13 @@ function parseCsvLine(line: string): string[] {
 /**
  * Verifies a single PDF against its generated CSV and OFX files.
  */
-export function verifyStatement(pdfPath: string): {
+export async function verifyStatement(pdfPath: string): Promise<{
   success: boolean;
   rows: ComparisonRow[];
-} {
-  const bank = extractBankOfficialTotals(pdfPath);
+}> {
+  const bank = await extractBankOfficialTotals(pdfPath);
   const dir = path.dirname(pdfPath);
-  const detected = detectDocument(pdfPath);
+  const detected = await detectDocument(pdfPath);
   const smartBase = generateBaseFilename({
     bankId: detected.bankId,
     accountType: detected.accountType,
@@ -294,33 +293,35 @@ if (process.argv[1] && process.argv[1].endsWith('verifier.ts')) {
 
   let totalFailed = 0;
 
-  for (const pdf of pdfFiles) {
-    const fileName = path.basename(pdf);
-    try {
-      const { success, rows } = verifyStatement(pdf);
-      if (!success) totalFailed++;
+  (async () => {
+    for (const pdf of pdfFiles) {
+      const fileName = path.basename(pdf);
+      try {
+        const { success, rows } = await verifyStatement(pdf);
+        if (!success) totalFailed++;
 
-      console.log(`📄 \x1b[36m${fileName}\x1b[0m`);
-      console.log('┌' + '─'.repeat(24) + '┬' + '─'.repeat(16) + '┬' + '─'.repeat(16) + '┬' + '─'.repeat(12) + '┬' + '─'.repeat(10) + '┐');
-      console.log(`│ ${'Metrik'.padEnd(22)} │ ${'PDF (Banka)'.padEnd(14)} │ ${'Oluşan Dosya'.padEnd(14)} │ ${'Fark'.padEnd(10)} │ ${'Durum'.padEnd(8)} │`);
-      console.log('├' + '─'.repeat(24) + '┼' + '─'.repeat(16) + '┼' + '─'.repeat(16) + '┼' + '─'.repeat(12) + '┼' + '─'.repeat(10) + '┤');
+        console.log(`📄 \x1b[36m${fileName}\x1b[0m`);
+        console.log('┌' + '─'.repeat(24) + '┬' + '─'.repeat(16) + '┬' + '─'.repeat(16) + '┬' + '─'.repeat(12) + '┬' + '─'.repeat(10) + '┐');
+        console.log(`│ ${'Metrik'.padEnd(22)} │ ${'PDF (Banka)'.padEnd(14)} │ ${'Oluşan Dosya'.padEnd(14)} │ ${'Fark'.padEnd(10)} │ ${'Durum'.padEnd(8)} │`);
+        console.log('├' + '─'.repeat(24) + '┼' + '─'.repeat(16) + '┼' + '─'.repeat(16) + '┼' + '─'.repeat(12) + '┼' + '─'.repeat(10) + '┤');
 
-      for (const r of rows) {
-        console.log(
-          `│ ${r.metric.padEnd(22)} │ ${r.pdfValue.padStart(14)} │ ${r.fileValue.padStart(14)} │ ${r.diff.padStart(10)} │ ${r.status.padEnd(8)} │`
-        );
+        for (const r of rows) {
+          console.log(
+            `│ ${r.metric.padEnd(22)} │ ${r.pdfValue.padStart(14)} │ ${r.fileValue.padStart(14)} │ ${r.diff.padStart(10)} │ ${r.status.padEnd(8)} │`
+          );
+        }
+        console.log('└' + '─'.repeat(24) + '┴' + '─'.repeat(16) + '┴' + '─'.repeat(16) + '┴' + '─'.repeat(12) + '┴' + '─'.repeat(10) + '┘\n');
+      } catch (err: unknown) {
+        totalFailed++;
+        console.error(`❌ ${fileName}: ${err instanceof Error ? err.message : String(err)}\n`);
       }
-      console.log('└' + '─'.repeat(24) + '┴' + '─'.repeat(16) + '┴' + '─'.repeat(16) + '┴' + '─'.repeat(12) + '┴' + '─'.repeat(10) + '┘\n');
-    } catch (err: unknown) {
-      totalFailed++;
-      console.error(`❌ ${fileName}: ${err instanceof Error ? err.message : String(err)}\n`);
     }
-  }
 
-  if (totalFailed === 0) {
-    console.log(`\x1b[32m🎉 TEBRİKLER: Tüm dosyalar PDF ekstreleri ile kuruşu kuruşuna %100 tutarlı!\x1b[0m\n`);
-  } else {
-    console.error(`\x1b[31m⚠️ DİKKAT: ${totalFailed} ekstrede uyuşmazlık veya eksik dosya tespit edildi.\x1b[0m\n`);
-    process.exit(1);
-  }
+    if (totalFailed === 0) {
+      console.log(`\x1b[32m🎉 TEBRİKLER: Tüm dosyalar PDF ekstreleri ile kuruşu kuruşuna %100 tutarlı!\x1b[0m\n`);
+    } else {
+      console.error(`\x1b[31m⚠️ DİKKAT: ${totalFailed} ekstrede uyuşmazlık veya eksik dosya tespit edildi.\x1b[0m\n`);
+      process.exit(1);
+    }
+  })();
 }

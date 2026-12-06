@@ -4,6 +4,25 @@
 
 export type AccountType = 'credit_card' | 'checking';
 
+export type PdfEngineMode = 'auto' | 'pdfjs' | 'pdftotext';
+
+export interface PdfReadOptions {
+  engine?: PdfEngineMode;
+}
+
+export interface PayeeRule {
+  pattern: string;
+  payee: string;
+  isTransfer?: boolean;
+  transferTarget?: string;
+}
+
+export interface Ekstre2OfxConfig {
+  primaryCards?: string[];
+  payeeRules?: PayeeRule[];
+  defaultAccountId?: string;
+}
+
 export type BankId =
   | 'vakifbank'
   | 'ziraat'
@@ -16,7 +35,7 @@ export type BankId =
 export interface DetectedDocument {
   bankId: BankId;
   accountType: AccountType;
-  identifier?: string; // Card last 4 (e.g. "4775", "2853", "0187", "1040", "3055") or Account Number (e.g. "00158007301313194")
+  identifier?: string; // Card last 4 (e.g. "1234") or Account Number
   accountName?: string;
   customerName?: string;
   statementDate?: string;
@@ -45,17 +64,17 @@ export interface ParsedTransaction {
   date: string; // ISO format: YYYY-MM-DD
   rawDescription: string;
   cleanPayee: string;
-  amount: number; // Actual Budget convention: Outflows are negative (-220.00), Inflows/Payments are positive (+159280.11)
+  amount: number; // Outflows are negative (-220.00), Inflows/Payments are positive (+1500.00)
   installmentInfo?: InstallmentInfo;
-  cardNumber: string; // e.g. "4775", "2300", "2272" or account number for checking
+  cardNumber: string; // Card last 4 or account number for checking
   notes: string;
-  importedId: string; // Deterministic hash or bank transaction ID for deduplication in Actual Budget
+  importedId: string; // Deterministic hash or bank transaction ID for deduplication
   isPayment: boolean; // True if this is a payment / transfer
   transactionType?: 'expense' | 'income' | 'transfer';
-  transferTarget?: string; // e.g. credit card target name/identifier if this is a card payment from checking
-  balanceAfter?: number; // Running balance after transaction (for checking accounts)
-  time?: string; // HH:MM if available
-  referenceNo?: string; // Bank unique transaction ID / dekont no
+  transferTarget?: string;
+  balanceAfter?: number;
+  time?: string;
+  referenceNo?: string;
 }
 
 export interface StatementSummary {

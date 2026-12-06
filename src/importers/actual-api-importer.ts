@@ -21,16 +21,7 @@ export function loadActualCredentials(): {
   budgetId: string;
   encryptionPassword?: string;
 } {
-  // 1. Try local .env in current project
   dotenv.config();
-
-  // 2. Fallback to neighbor actual-mcp/.env if server URL is not yet defined
-  if (!process.env.ACTUAL_SERVER_URL) {
-    const neighborEnvPath = path.resolve(process.cwd(), '../actual-mcp/.env');
-    if (fs.existsSync(neighborEnvPath)) {
-      dotenv.config({ path: neighborEnvPath });
-    }
-  }
 
   const serverURL = process.env.ACTUAL_SERVER_URL || '';
   const password = process.env.ACTUAL_PASSWORD;
@@ -47,7 +38,7 @@ export async function initActualConnection(): Promise<void> {
   const creds = loadActualCredentials();
   if (!creds.serverURL) {
     throw new Error(
-      'ACTUAL_SERVER_URL is not configured. Please define it in .env or configure actual-mcp/.env.'
+      'ACTUAL_SERVER_URL yapılandırılmamış. Lütfen .env.example dosyasını .env olarak kopyalayıp doldurun.'
     );
   }
 
@@ -75,7 +66,7 @@ export async function initActualConnection(): Promise<void> {
 }
 
 /**
- * Finds the appropriate credit card account ID (preferring accounts with '4775', 'Vakıf', or 'Kredi').
+ * Finds the target Actual Budget account ID from explicit parameter or single active account.
  */
 export async function resolveTargetAccount(specifiedAccountId?: string): Promise<string> {
   if (specifiedAccountId) {
@@ -85,28 +76,14 @@ export async function resolveTargetAccount(specifiedAccountId?: string): Promise
   const accounts: AccountCandidate[] = (await api.getAccounts()) as AccountCandidate[];
   const activeAccounts = accounts.filter((a) => !a.closed);
 
-  // Look for card number 4775 match
-  const cardMatch = activeAccounts.find((a) => a.name.includes('4775'));
-  if (cardMatch) {
-    return cardMatch.id;
-  }
-
-  // Look for Vakıf/VakifBank match
-  const vakifMatch = activeAccounts.find(
-    (a) => a.name.toLowerCase().includes('vakıf') || a.name.toLowerCase().includes('vakif')
-  );
-  if (vakifMatch) {
-    return vakifMatch.id;
-  }
-
-  // If only 1 credit card account exists, use it
+  // If only 1 active account exists, use it
   if (activeAccounts.length === 1) {
     return activeAccounts[0].id;
   }
 
   const candidatesList = activeAccounts.map((a) => `  - "${a.name}" (ID: ${a.id})`).join('\n');
   throw new Error(
-    `Hedef Actual Budget hesabı otomatik tespit edilemedi. Lütfen --account-id parametresi ile hesap ID'sini belirtin:\n${candidatesList}`
+    `Hedef Actual Budget hesabı otomatik tespit edilemedi. Lütfen --account-id parametresi veya config dosyası (defaultAccountId) ile hesap ID'sini belirtin:\n${candidatesList}`
   );
 }
 

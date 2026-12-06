@@ -1,21 +1,13 @@
 import * as fs from 'fs';
 import * as crypto from 'crypto';
-import { execFileSync } from 'child_process';
 import {
   ParsedTransaction,
   ParseResult,
+  PdfReadOptions,
   StatementSummary,
 } from '../../core/types.js';
 import { parseTurkishAmount } from '../../core/pdf-extractor.js';
-
-interface TsvWord {
-  page: number;
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  text: string;
-}
+import { readPdfDocument } from '../../core/pdf-reader.js';
 
 /**
  * Cleans MoneyPay transaction descriptions into concise Actual Budget payees.
@@ -49,38 +41,19 @@ function buildImportedId(
 /**
  * Extracts and structures transactions from a MoneyPay Hesap Dökümü PDF.
  */
-export function extractMoneyPayPdf(filePath: string): ParseResult {
+export async function extractMoneyPayPdf(
+  filePath: string,
+  pdfOptions?: PdfReadOptions
+): Promise<ParseResult> {
   if (!fs.existsSync(filePath)) {
     throw new Error(`Dosya bulunamadı: ${filePath}`);
   }
 
-  const tsvOutput = execFileSync('pdftotext', ['-tsv', filePath, '-'], {
-    encoding: 'utf-8',
-  });
-
-  const words: TsvWord[] = [];
-  for (const line of tsvOutput.split('\n')) {
-    const parts = line.split('\t');
-    if (parts.length >= 12 && parts[0] === '5') {
-      const text = parts[11].trim();
-      if (!text) continue;
-      words.push({
-        page: parseInt(parts[1], 10),
-        top: parseFloat(parts[7]),
-        left: parseFloat(parts[6]),
-        width: parseFloat(parts[8]),
-        height: parseFloat(parts[9]),
-        text,
-      });
-    }
-  }
+  const doc = await readPdfDocument(filePath, pdfOptions);
+  const words = doc.words;
 
   // 1. Extract metadata from Page 1 layout
-  const layoutHeader = execFileSync(
-    'pdftotext',
-    ['-l', '1', '-layout', filePath, '-'],
-    { encoding: 'utf-8' }
-  );
+  const layoutHeader = doc.firstPageLayoutText || doc.layoutText;
 
   const accNoMatch = layoutHeader.match(/Hesap\s+No\s*:\s*([0-9]+)/i);
   const accountNumber = accNoMatch ? accNoMatch[1].trim() : 'MoneyPay';

@@ -58,7 +58,10 @@ describe('normalizer', () => {
 
   describe('normalizeStatement - Happy Path', () => {
     it('should correctly normalize transactions with proper signs and shifted installment dates', () => {
-      const result = normalizeStatement(sampleRows, { statementDate: '06.11.2026' });
+      const result = normalizeStatement(sampleRows, {
+        statementDate: '06.11.2026',
+        accountNumber: '4775',
+      });
 
       expect(result.transactions).toHaveLength(5);
 
@@ -139,7 +142,7 @@ describe('normalizer', () => {
         puan: '',
       };
 
-      const result = normalizeStatement([simpleRow]);
+      const result = normalizeStatement([simpleRow], { accountNumber: '4775' });
       const tx = result.transactions[0];
       expect(tx.cleanPayee).toBe('MELODİ RESTORANT/ANKARA');
       expect(tx.amount).toBe(-220.0);

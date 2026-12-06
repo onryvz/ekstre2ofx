@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import * as fs from 'fs';
 import * as path from 'path';
 import { cleanMoneyPayPayee, extractMoneyPayPdf } from './moneypay-extractor.js';
 
@@ -6,6 +7,7 @@ const SAMPLE_PDF = path.resolve(
   process.cwd(),
   'ekstre örnekleri/MoneyPay Hesap Dökümü.pdf'
 );
+const hasLocalSamples = fs.existsSync(SAMPLE_PDF);
 
 describe('MoneyPay Extractor', () => {
   describe('cleanMoneyPayPayee', () => {
@@ -24,14 +26,14 @@ describe('MoneyPay Extractor', () => {
   });
 
   describe('extractMoneyPayPdf', () => {
-    it('throws error when file does not exist', () => {
-      expect(() => extractMoneyPayPdf('/invalid/non_existent_moneypay.pdf')).toThrow(
+    it('throws error when file does not exist', async () => {
+      await expect(extractMoneyPayPdf('/invalid/non_existent_moneypay.pdf')).rejects.toThrow(
         /Dosya bulunamadı/
       );
     });
 
-    it('extracts all 22 transactions across 2 pages with exact balance reconciliation', () => {
-      const result = extractMoneyPayPdf(SAMPLE_PDF);
+    it.skipIf(!hasLocalSamples)('extracts all 22 transactions across 2 pages with exact balance reconciliation', async () => {
+      const result = await extractMoneyPayPdf(SAMPLE_PDF);
 
       expect(result.summary.bankId).toBe('moneypay');
       expect(result.summary.accountType).toBe('checking');
@@ -44,8 +46,8 @@ describe('MoneyPay Extractor', () => {
       expect(result.transactions).toHaveLength(22);
     });
 
-    it('handles multi-line wrapped descriptions and dekont numbers', () => {
-      const result = extractMoneyPayPdf(SAMPLE_PDF);
+    it.skipIf(!hasLocalSamples)('handles multi-line wrapped descriptions and dekont numbers', async () => {
+      const result = await extractMoneyPayPdf(SAMPLE_PDF);
 
       const first = result.transactions[0];
       expect(first.date).toBe('2026-12-06');
@@ -72,9 +74,9 @@ describe('MoneyPay Extractor', () => {
       expect(last.importedId).toBe('mp-1794031997393');
     });
 
-    it('produces unique and deterministic importedId values across runs', () => {
-      const run1 = extractMoneyPayPdf(SAMPLE_PDF);
-      const run2 = extractMoneyPayPdf(SAMPLE_PDF);
+    it.skipIf(!hasLocalSamples)('produces unique and deterministic importedId values across runs', async () => {
+      const run1 = await extractMoneyPayPdf(SAMPLE_PDF);
+      const run2 = await extractMoneyPayPdf(SAMPLE_PDF);
 
       const ids1 = run1.transactions.map((t) => t.importedId);
       const ids2 = run2.transactions.map((t) => t.importedId);

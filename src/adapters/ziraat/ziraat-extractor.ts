@@ -1,21 +1,13 @@
 import * as fs from 'fs';
-import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import {
   ParsedTransaction,
   ParseResult,
+  PdfReadOptions,
   StatementSummary,
 } from '../../core/types.js';
 import { parseTurkishAmount } from '../../core/pdf-extractor.js';
-
-interface TsvWord {
-  page: number;
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-  text: string;
-}
+import { PdfWord, readPdfDocument } from '../../core/pdf-reader.js';
 
 /**
  * Clean Ziraat Bankkart payee descriptions.
@@ -40,19 +32,20 @@ export function cleanZiraatPayee(desc: string, isPayment: boolean): string {
 /**
  * Extracts and structures transactions from a Ziraat Bankkart statement PDF.
  */
-export function extractZiraatPdf(filePath: string): ParseResult {
+export async function extractZiraatPdf(
+  filePath: string,
+  pdfOptions?: PdfReadOptions
+): Promise<ParseResult> {
   if (!fs.existsSync(filePath)) {
     throw new Error(`Dosya bulunamadı: ${filePath}`);
   }
 
-  // 1. Extract layout text for header and summary parsing
-  const layoutText = execFileSync('pdftotext', ['-layout', filePath, '-'], {
-    encoding: 'utf-8',
-  });
+  const doc = await readPdfDocument(filePath, pdfOptions);
+  const layoutText = doc.layoutText;
 
-  // Extract primary card number: 5309-####-####-1040
-  const primaryCardMatch = layoutText.match(/5309-[-#*]+([0-9]{4})/);
-  const primaryCard = primaryCardMatch ? primaryCardMatch[1] : '1040';
+  // Extract primary card number: e.g. XXXX-####-####-XXXX
+  const primaryCardMatch = layoutText.match(/\d{4}[-#*]+([0-9]{4})/);
+  const primaryCard = primaryCardMatch ? primaryCardMatch[1] : '0000';
 
   // Extract statement dates (format DD/MM/YYYY)
   const cutDateMatch = layoutText.match(/Hesap\s+Kesim\s+Tarihi\s*:\s*([0-9]{2}\/[0-9]{2}\/[0-9]{4})/i);
@@ -79,30 +72,11 @@ export function extractZiraatPdf(filePath: string): ParseResult {
   const nextStatementDate = formatIso(nextCutDateMatch?.[1]);
   const nextDueDate = formatIso(nextDueDateMatch?.[1]);
 
-  // 2. Extract TSV coordinates for table parsing
-  const tsvOutput = execFileSync('pdftotext', ['-tsv', filePath, '-'], {
-    encoding: 'utf-8',
-  });
-
-  const lines = tsvOutput.split('\n');
-  const words: TsvWord[] = [];
-
-  for (const line of lines) {
-    const parts = line.split('\t');
-    if (parts.length >= 12 && parts[0] === '5') {
-      words.push({
-        page: parseInt(parts[1], 10),
-        top: parseFloat(parts[7]),
-        left: parseFloat(parts[6]),
-        width: parseFloat(parts[8]),
-        height: parseFloat(parts[9]),
-        text: parts[11].trim(),
-      });
-    }
-  }
+  // 2. Coordinate words for table parsing
+  const words = doc.words;
 
   // Group table words by line (within top range 220 to 650 on page 1)
-  const lineGroups = new Map<number, TsvWord[]>();
+  const lineGroups = new Map<number, PdfWord[]>();
   for (const w of words) {
     if (w.top < 220 || w.top > 650) continue;
     let matchedTop: number | null = null;

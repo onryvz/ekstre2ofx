@@ -1,3 +1,6 @@
+import { PayeeRule } from '../../core/types.js';
+import { matchPayeeRule } from '../../core/config.js';
+
 /**
  * Payee and Transfer cleaner for VakıfBank checking account transactions.
  */
@@ -11,13 +14,25 @@ export interface CleanedCheckingPayee {
 
 export function cleanCheckingPayee(
   islemAdi: string,
-  subDesc: string
+  subDesc: string,
+  payeeRules?: PayeeRule[]
 ): CleanedCheckingPayee {
   const fullText = `${islemAdi} ${subDesc}`.replace(/\s+/g, ' ').trim();
   // Strip standard bank disclaimer text if present
   const cleanedDesc = fullText
     .replace(/\*\*\*Dekont yerine kullanılamaz[\s\S]*$/i, '')
     .trim();
+
+  // 0. User-configured custom payee rules (highest priority)
+  const matchedRule = matchPayeeRule(cleanedDesc, payeeRules);
+  if (matchedRule) {
+    return {
+      payee: matchedRule.payee,
+      isTransfer: matchedRule.isTransfer ?? false,
+      transferTarget: matchedRule.transferTarget,
+      notes: cleanedDesc,
+    };
+  }
 
   // 1. Credit Card Borç Ödemesi (VakıfBank Cards)
   // Format: 4799********4775 no'lu Kredi Kartı Borç Ödemesi
@@ -61,21 +76,7 @@ export function cleanCheckingPayee(
     }
   }
 
-  // 3. Salary & Extra Work (Maaş & Ek Ödeme)
-  if (/DEVLET HAVA MEYDANLARI|DHMİ|DEVLET HAVA MEY/i.test(cleanedDesc)) {
-    let noteDetail = '';
-    const aciklamaMatch = cleanedDesc.match(/Aciklama:\s*([^)]+)/i);
-    if (aciklamaMatch) {
-      noteDetail = aciklamaMatch[1].trim();
-    }
-    return {
-      payee: 'DHMİ Genel Müdürlüğü',
-      isTransfer: false,
-      notes: noteDetail ? `${islemAdi}: ${noteDetail}` : cleanedDesc,
-    };
-  }
-
-  // 4. Türkiye Hayat Emeklilik BES
+  // 3. Türkiye Hayat Emeklilik BES
   if (/Türkiye Hayat Emeklilik BES/i.test(cleanedDesc) || /BES Tahsilatı/i.test(cleanedDesc)) {
     return {
       payee: 'Türkiye Hayat Emeklilik (BES)',
@@ -131,7 +132,7 @@ export function cleanCheckingPayee(
   }
 
   // 9. Gelen FAST
-  // Format: ... Kuveyt Türk ... ONUR YAVUZ hesabından Onur YAVUZ hesabına gelen FAST
+  // Format: ... sorgu no'lu <Gönderen> hesabından ... gelen FAST
   const gelenFastMatch = cleanedDesc.match(/sorgu\s+no'?lu\s+([^(]+?)\s+hesabından/i);
   if (gelenFastMatch) {
     const rawSender = gelenFastMatch[1].replace(/Bankası.*?(A\.Ş\.)?/i, '').trim();

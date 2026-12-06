@@ -1,11 +1,12 @@
 {
-  "name": "ekstre2actual",
-  "version": "1.0.0",
-  "description": "Turkish Bank Statement Importer & Converter for Actual Budget",
+  "name": "ekstre2ofx",
+  "version": "1.1.0",
+  "description": "Turkish Bank Statement PDF/XLSX to OFX 1.02 & CSV Converter",
+  "license": "MIT",
   "type": "module",
   "main": "src/cli.ts",
   "bin": {
-    "ekstre2actual": "src/cli.ts"
+    "ekstre2ofx": "src/cli.ts"
   },
   "scripts": {
     "start": "tsx src/cli.ts",
@@ -18,10 +19,12 @@
   "dependencies": {
     "@actual-app/api": "^26.10.0",
     "commander": "^13.1.0",
-    "dotenv": "^16.4.7"
+    "dotenv": "^16.4.7",
+    "pdfjs-dist": "^5.4.530"
   },
   "devDependencies": {
     "@types/node": "^24.13.0",
+    "pdf-lib": "^1.17.1",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3",
     "vitest": "^3.0.8"
