@@ -1,4 +1,4 @@
-import { createHash } from 'crypto';
+import { sha256Hex } from './hash.js';
 import { RawParsedRow, ParsedTransaction, StatementSummary, ParseResult } from './types.js';
 import { parseTurkishAmount } from './pdf-extractor.js';
 
@@ -94,7 +94,7 @@ export function normalizeStatement(
     occurrenceMap.set(occKey, occCount);
 
     const hashPayload = `${occKey}:${occCount}`;
-    const importedId = `vb-${createHash('sha256').update(hashPayload).digest('hex').substring(0, 16)}`;
+    const importedId = `vb-${sha256Hex(hashPayload).substring(0, 16)}`;
 
     transactions.push({
       date: isoDate,

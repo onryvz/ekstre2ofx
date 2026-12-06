@@ -7,6 +7,7 @@ import {
   StatementSummary,
 } from '../../core/types.js';
 import { parseTurkishAmount } from '../../core/pdf-extractor.js';
+import { PdfDocumentData } from '../../core/pdf-bytes-reader.js';
 import { readPdfDocument } from '../../core/pdf-reader.js';
 import { cleanCheckingPayee } from './payee-cleaner.js';
 
@@ -26,6 +27,16 @@ export async function extractVakifCheckingPdf(
   }
 
   const doc = await readPdfDocument(filePath, options);
+  return extractVakifCheckingFromPdfData(doc, options);
+}
+
+/**
+ * Extracts VakıfBank Checking Account transactions from pre-parsed PDF data (Node + Browser compatible).
+ */
+export function extractVakifCheckingFromPdfData(
+  doc: PdfDocumentData,
+  options: CheckingExtractOptions = {}
+): ParseResult {
   const words = doc.words;
 
   // 1. Extract metadata from header (Page 1) via layout

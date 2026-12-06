@@ -1,6 +1,7 @@
-import { createHash } from 'crypto';
 import { StatementSummary, ParsedTransaction, ParseResult, PdfReadOptions } from '../../core/types.js';
 import { parseTurkishAmount } from '../../core/pdf-extractor.js';
+import { sha256Hex } from '../../core/hash.js';
+import { PdfDocumentData } from '../../core/pdf-bytes-reader.js';
 import { readPdfDocument } from '../../core/pdf-reader.js';
 
 /**
@@ -121,6 +122,13 @@ export async function extractTebPdf(
   pdfOptions?: PdfReadOptions
 ): Promise<ParseResult> {
   const doc = await readPdfDocument(pdfPath, pdfOptions);
+  return extractTebFromPdfData(doc);
+}
+
+/**
+ * Extracts CEPTETEB transactions from pre-parsed PDF data (Node + Browser compatible).
+ */
+export function extractTebFromPdfData(doc: PdfDocumentData): ParseResult {
   const rawLayout = doc.layoutText;
 
   const primaryCardMatch = rawLayout.match(/Kart\s+Numarası\s+([0-9*]+)/i);
@@ -254,10 +262,9 @@ export async function extractTebPdf(
     const occIndex = (occurrenceTracker.get(occurrenceKey) || 0) + 1;
     occurrenceTracker.set(occurrenceKey, occIndex);
 
-    const hash = createHash('sha256')
-      .update(`teb:${isoDate}:${amount}:${currentCard}:${rawDescription}:${occIndex}`)
-      .digest('hex')
-      .slice(0, 16);
+    const hash = sha256Hex(
+      `teb:${isoDate}:${amount}:${currentCard}:${rawDescription}:${occIndex}`
+    ).slice(0, 16);
     const importedId = `teb-${hash}`;
 
     transactions.push({

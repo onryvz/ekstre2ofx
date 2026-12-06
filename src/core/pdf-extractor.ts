@@ -1,5 +1,6 @@
 import { PdfReadOptions, RawParsedRow, StatementSummary } from './types.js';
-import { PdfWord, readPdfDocument } from './pdf-reader.js';
+import { PdfDocumentData, PdfWord } from './pdf-bytes-reader.js';
+import { readPdfDocument } from './pdf-reader.js';
 
 interface VisualRow {
   top: number;
@@ -21,6 +22,16 @@ export async function extractFromPdf(
   summary: Partial<StatementSummary>;
 }> {
   const doc = await readPdfDocument(pdfPath, pdfOptions);
+  return extractFromPdfData(doc);
+}
+
+/**
+ * Extracts raw transaction rows and metadata from pre-parsed PDF coordinate data.
+ */
+export function extractFromPdfData(doc: PdfDocumentData): {
+  rows: RawParsedRow[];
+  summary: Partial<StatementSummary>;
+} {
   const visualRows = groupWordsIntoRows(doc.words);
   return processVisualRows(visualRows);
 }

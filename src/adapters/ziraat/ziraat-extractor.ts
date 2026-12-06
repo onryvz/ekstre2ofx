@@ -1,5 +1,4 @@
 import * as fs from 'fs';
-import { createHash } from 'crypto';
 import {
   ParsedTransaction,
   ParseResult,
@@ -7,7 +6,9 @@ import {
   StatementSummary,
 } from '../../core/types.js';
 import { parseTurkishAmount } from '../../core/pdf-extractor.js';
-import { PdfWord, readPdfDocument } from '../../core/pdf-reader.js';
+import { sha256Hex } from '../../core/hash.js';
+import { PdfDocumentData, PdfWord } from '../../core/pdf-bytes-reader.js';
+import { readPdfDocument } from '../../core/pdf-reader.js';
 
 /**
  * Clean Ziraat Bankkart payee descriptions.
@@ -41,6 +42,13 @@ export async function extractZiraatPdf(
   }
 
   const doc = await readPdfDocument(filePath, pdfOptions);
+  return extractZiraatFromPdfData(doc);
+}
+
+/**
+ * Extracts Ziraat Bankkart transactions from pre-parsed PDF data (Node + Browser compatible).
+ */
+export function extractZiraatFromPdfData(doc: PdfDocumentData): ParseResult {
   const layoutText = doc.layoutText;
 
   // Extract primary card number: e.g. XXXX-####-####-XXXX
@@ -160,10 +168,9 @@ export async function extractZiraatPdf(
     const occIndex = (occurrenceTracker.get(occurrenceKey) || 0) + 1;
     occurrenceTracker.set(occurrenceKey, occIndex);
 
-    const hash = createHash('sha256')
-      .update(`zr:${isoDate}:${amount}:${currentCard}:${rawDescription}:${occIndex}`)
-      .digest('hex')
-      .slice(0, 16);
+    const hash = sha256Hex(
+      `zr:${isoDate}:${amount}:${currentCard}:${rawDescription}:${occIndex}`
+    ).slice(0, 16);
     const importedId = `zr-${hash}`;
 
     transactions.push({

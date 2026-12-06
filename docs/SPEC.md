@@ -119,13 +119,21 @@ interface DiagnosticReport {
   - **macOS:** `scripts/install-macos-quick-action.sh` (veya `~/Library/Services/` içine `.workflow` kuran betik) + güncellenmiş `scripts/convert-to-ofx.sh`.
   - **Windows:** `scripts/windows/convert-to-ofx.bat` + isteğe bağlı Explorer sağ tık / `SendTo` kurulum betiği (`install-windows-menu.ps1` veya `.reg`). *(Linux dosya yöneticisi entegrasyonu sonraki faza bırakılmıştır.)*
 
-### Faz 2: Tarayıcı & Yerel Web Arayüzü
-- [ ] Tarayıcıda %100 istemci tarafında çalışan (ve `npx ekstre2ofx ui` ile yerel sunucuda açılabilen) sürükle-bırak Web UI.
-- [ ] Çoklu PDF seçimi, dönem/tutar özeti önizlemesi ve tek tıkla OFX / CSV indirme.
+### Faz 2: Tarayıcı & Yerel Web Arayüzü (Aktif — Spec-Gate)
+- **Hibrit Dağıtım (Statik SPA + Yerel `ui` Komutu):**
+  - **Tarayıcıda %100 İstemci Tarafı:** `dist/web/` altında derlenen statik Web uygulaması (GitHub Pages veya herhangi bir statik sunucuda barındırılabilir); PDF'ler cihazdan dışarı çıkmadan doğrudan tarayıcıda `pdfjs-dist` ile ayrıştırılır.
+  - **Yerel Sunucu (`npx ekstre2ofx ui` / `npm run ui`):** `src/server/ui-server.ts` üzerinden `dist/web/` dosyalarını `http://localhost:PORT` adresinde sunar; `Ctrl+C` ile temiz kapanır.
+- **Ortak Tarayıcı-Uyumlu Çekirdek (`Uint8Array` Pipeline):**
+  - `fs` ve `child_process` bağımlılıkları yalnızca Node CLI katmanında kalır; algılayıcı, adaptörler, normalizer (pure-JS / Web Crypto SHA-256 ile aynı deterministik `importedId`) ve OFX/CSV üreticileri `Uint8Array` tamponu üzerinden hem Node'da hem tarayıcıda tek kod tabanından çalışır.
+- **Kullanıcı Deneyimi & Özellikler:**
+  - **Çoklu PDF Sürükle-Bırak:** Aynı anda birden fazla PDF seçme/bırakma, her dosya için dönem/tutar/işlem özeti kartı, tek tıkla `.ofx` / `.csv` indirme ve çoklu dosyada toplu `.zip` indirme.
+  - **Açılır Seçenekler Paneli:** Çıktı formatı (`OFX`, `CSV`, `İkisi`), "Borç ödemelerini hariç tut (`--skip-payments`)", "İptal/iade çiftlerini koru (`--keep-refund-pairs`)" ve isteğe bağlı `.ekstre2ofx.json` konfigürasyon dosyası yükleme.
+  - **Tasarım & Dil:** Dış CDN bağımlılığı olmayan sade Türkçe tek sayfa arayüz (İngilizce dil desteği Faz 4'te eklenir).
+  - **Hata Sınıflandırma & Anonim Şablon İhracı (Faz 3 Ön Hazırlığı):** Ayrıştırma hatası veya tanınmayan PDF durumunda `known_bank_parse_failed` vs `unknown_bank` durumunu gösteren bilgi kartı, kişisel verileri (rakam/IBAN/kart/isim kalıpları) tarayıcıda maskeleyip yalnızca koordinat haritasını dışa aktaran **"Anonim Şablon İndir (.json)"** aracı ve Faz 3'te bağlanacak pasif "Geliştiriciye Bildir" ön izleme alanı (Faz 2'de hiçbir ağ isteği atılmaz).
 
-### Faz 3: Tanımlanamayan Ekstre Bildirimi, Onaylı Telemetri & PDF Gönderimi
+### Faz 3: Tanımlanamayan Ekstre Bildirimi, Arkadaş Katkı Linki & Onaylı Relay
 - [ ] Bilinen banka format hatası (`known_bank_parse_failed`) vs tamamen yeni banka (`unknown_bank`) hata sınıflandırması.
-- [ ] Web UI, CLI ve sağ tık menüsü hata akışında arka planda otomatik gönderim olmadan, yalnızca açık kullanıcı onayıyla çalışan "Geliştiriciye Gönder" (anonim telemetri özeti + tercihe bağlı PDF) serverless relay entegrasyonu.
+- [ ] `?katki=1` arkadaş katkı modu ve Web UI / CLI hata akışında arka planda otomatik gönderim olmadan, yalnızca açık kullanıcı onayıyla çalışan tek tık "Geliştiriciye Gönder" (anonim koordinat `.json` veya tercihe bağlı PDF -> Cloudflare Worker -> Telegram/R2) entegrasyonu.
 
 ### Faz 4: Yeni Bankalar, Şifreli PDF & Çok Dilli Yayın
 - [ ] Parolalı PDF desteği (`--pdf-password` ve Web UI parola girişi).

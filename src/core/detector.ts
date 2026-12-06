@@ -52,6 +52,14 @@ async function detectPdfDocument(
     };
   }
 
+  return detectPdfFromText(firstPageText);
+}
+
+/**
+ * Pure text-based bank & account type detector (Node + Browser compatible).
+ */
+export function detectPdfFromText(firstPageText: string): DetectedDocument {
+
   const text = firstPageText.replace(/\s+/g, ' ').toLowerCase();
 
   // 1. VakıfBank Checking Account (Vadesiz TL Hesap Hareketleri)

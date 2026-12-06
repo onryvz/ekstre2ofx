@@ -1,5 +1,10 @@
 # 📔 Geliştirme Günlüğü (`GUNLUK.md`)
 
+### [2026-12-06] - Faz 2: Tarayıcı & Yerel Web Arayüzü + Anonim Şablon İhracı
+- Tüm adaptörler ve `normalizer` tarayıcı uyumlu `Uint8Array` tampon hattına (`src/core/browser-pipeline.ts`, `src/core/hash.ts`, `src/core/pdf-bytes-reader.ts`) taşındı.
+- `src/core/anonymizer.ts` eklendi: tanınmayan banka ekstrelerinde kişisel verileri tarayıcıda maskeleyip yalnızca koordinat haritasını (`.anonim-sablon.json`) dışa aktarma özelliği sunuldu.
+- Sıfır CDN bağımlılıklı statik Web UI (`src/web/` -> `dist/web/`) ve yerel sunucu (`src/server/ui-server.ts`, `npm run ui` / `ekstre2ofx ui`) eklendi.
+
 ### [2026-12-06] - Faz 1: Saf JS `pdfjs-dist` Motoru, Konfigürasyon & Çapraz Platform Sağ Tık
 - `pdftotext` (`poppler`) bağımlılığı `src/core/pdf-reader.ts` üzerinden saf JS `pdfjs-dist` koordinat motoruna geçirildi (`--legacy-pdftotext` geçiş modu korundu).
 - `src/core/config.ts` (`--config`, `~/.ekstre2ofx.json`) eklendi; kod içindeki kişisel sabitler (`4775`, `DHMİ`, `../actual-mcp/.env`) kaldırıldı ve paket/CLI adı `ekstre2ofx` olarak güncellendi.

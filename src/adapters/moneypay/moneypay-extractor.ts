@@ -1,5 +1,4 @@
 import * as fs from 'fs';
-import * as crypto from 'crypto';
 import {
   ParsedTransaction,
   ParseResult,
@@ -7,6 +6,8 @@ import {
   StatementSummary,
 } from '../../core/types.js';
 import { parseTurkishAmount } from '../../core/pdf-extractor.js';
+import { sha256Hex } from '../../core/hash.js';
+import { PdfDocumentData } from '../../core/pdf-bytes-reader.js';
 import { readPdfDocument } from '../../core/pdf-reader.js';
 
 /**
@@ -34,7 +35,7 @@ function buildImportedId(
     return `mp-${dekontNo}`;
   }
   const payload = `${isoDate}:${amount.toFixed(2)}:${rawDesc}:${occurrence}`;
-  const hash = crypto.createHash('sha256').update(payload).digest('hex').slice(0, 16);
+  const hash = sha256Hex(payload).slice(0, 16);
   return `mp-${hash}`;
 }
 
@@ -50,6 +51,13 @@ export async function extractMoneyPayPdf(
   }
 
   const doc = await readPdfDocument(filePath, pdfOptions);
+  return extractMoneyPayFromPdfData(doc);
+}
+
+/**
+ * Extracts MoneyPay transactions from pre-parsed PDF data (Node + Browser compatible).
+ */
+export function extractMoneyPayFromPdfData(doc: PdfDocumentData): ParseResult {
   const words = doc.words;
 
   // 1. Extract metadata from Page 1 layout

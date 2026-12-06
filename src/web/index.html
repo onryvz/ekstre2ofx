@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ekstre2ofx — Türk Bankası OFX &amp; CSV Çevirici</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="hero">
+        <div class="badge">🔒 %100 Yerel • Dosyalarınız Cihazınızdan Çıkmaz</div>
+        <h1>ekstre2ofx</h1>
+        <p class="subtitle">
+          Türk bankalarının kredi kartı ve vadesiz hesap PDF ekstrelerini saniyeler içinde
+          standart <strong>OFX 1.02</strong> ve <strong>CSV</strong> formatlarına dönüştürün.
+        </p>
+      </header>
+
+      <section id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="PDF dosyalarını sürükleyin veya seçin">
+        <input id="file-input" type="file" accept=".pdf,application/pdf" multiple hidden />
+        <div class="drop-icon">📄</div>
+        <p class="drop-title">Ekstre PDF'lerini buraya sürükleyin veya tıklayıp seçin</p>
+        <p class="drop-hint">Birden fazla PDF dosyasını aynı anda dönüştürebilirsiniz (VakıfBank, Ziraat, CEPTETEB, ON Dijital, MoneyPay)</p>
+      </section>
+
+      <details class="options-panel">
+        <summary>⚙️ Seçenekler</summary>
+        <div class="options-grid">
+          <label class="field">
+            <span>Çıktı Formatı</span>
+            <select id="opt-format">
+              <option value="both" selected>OFX + CSV (İkisi)</option>
+              <option value="ofx">Yalnızca OFX (1.02)</option>
+              <option value="csv">Yalnızca CSV (RFC 4180)</option>
+            </select>
+          </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="opt-skip-payments" />
+            <span>Borç ödemelerini hariç tut (<code>--skip-payments</code>)</span>
+          </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="opt-keep-refunds" />
+            <span>Aynı ekstredeki iptal/iade çiftlerini koru</span>
+          </label>
+          <label class="field">
+            <span>İsteğe Bağlı Konfigürasyon (<code>.ekstre2ofx.json</code>)</span>
+            <input type="file" id="opt-config-file" accept=".json,application/json" />
+          </label>
+        </div>
+      </details>
+
+      <section id="bulk-actions" class="bulk-actions hidden">
+        <span id="bulk-summary"></span>
+        <div class="bulk-buttons">
+          <button id="btn-download-zip" class="btn btn-primary">📦 Tümünü ZIP Olarak İndir</button>
+          <button id="btn-clear" class="btn btn-ghost">Temizle</button>
+        </div>
+      </section>
+
+      <section id="results" class="results"></section>
+
+      <footer class="footer">
+        <span>Desteklenen formatlar: OFX 1.02 &amp; RFC 4180 CSV • MIT Lisansı</span>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

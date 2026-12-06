@@ -46,6 +46,12 @@ npm install
 
 ## 🚀 Kullanım
 
+### 0. Web Arayüzü (Önerilen — Sürükle-Bırak)
+```bash
+npm run ui
+```
+Tarayıcınızda açılan arayüze bir veya birden fazla PDF ekstresini sürükleyip tek tıkla `.ofx` / `.csv` (veya toplu `.zip`) olarak indirebilirsiniz.
+
 ### 1. Temel Dönüştürme (CSV ve OFX Üretme)
 Ekstrenizin bulunduğu dizinde standart adlandırılmış `.csv` ve `.ofx` dosyaları oluşturulur:
 ```bash
@@ -119,6 +125,7 @@ npm run verify -- "./ekstreler/ornek-ekstre.pdf"
 
 ---
 
-## 📄 Lisans
+## 📄 Lisans & Geliştirici
 
-Bu proje [MIT Lisansı](./LICENSE) altında lisanslanmıştır.
+- **Geliştirici:** Onur Yavuz ([@onryvz](https://github.com/onryvz))
+- **Lisans:** [MIT Lisansı](./LICENSE)

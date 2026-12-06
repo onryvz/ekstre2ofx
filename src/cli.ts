@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import * as path from 'path';
 import * as fs from 'fs';
+import { execFile } from 'child_process';
 import { Command } from 'commander';
+import { startUiServer } from './server/ui-server.js';
 import { detectDocument } from './core/detector.js';
 import { extractFromPdf } from './core/pdf-extractor.js';
 import { normalizeStatement } from './core/normalizer.js';
@@ -260,5 +262,40 @@ function printCheckingSummary(summary: StatementSummary, skipPayments: boolean):
   console.log(`  Aktarılacak İşlem  : ${summary.transactionCount}`);
   console.log('─'.repeat(55) + '\n');
 }
+
+program
+  .command('ui')
+  .description('Start local Web UI in your browser')
+  .option('-p, --port <port>', 'Port to listen on', '4173')
+  .option('--no-open', 'Do not automatically open browser')
+  .action(async (uiOpts) => {
+    try {
+      const port = parseInt(uiOpts.port, 10) || 4173;
+      const handle = await startUiServer({ port });
+      console.log(`\n🌐 ekstre2ofx Web Arayüzü çalışıyor: ${handle.url}`);
+      console.log('   Kapatmak için Ctrl+C tuşlarına basın.\n');
+
+      if (uiOpts.open) {
+        const opener =
+          process.platform === 'darwin'
+            ? 'open'
+            : process.platform === 'win32'
+            ? 'cmd'
+            : 'xdg-open';
+        const args = process.platform === 'win32' ? ['/c', 'start', '', handle.url] : [handle.url];
+        execFile(opener, args, () => {});
+      }
+
+      const shutdown = async () => {
+        await handle.close();
+        process.exit(0);
+      };
+      process.on('SIGINT', shutdown);
+      process.on('SIGTERM', shutdown);
+    } catch (err: unknown) {
+      console.error(`\x1b[31mWeb UI başlatılamadı:\x1b[0m`, err instanceof Error ? err.message : String(err));
+      process.exit(1);
+    }
+  });
 
 program.parse();
