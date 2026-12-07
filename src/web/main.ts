@@ -14,7 +14,8 @@ import { ReportModalController } from './report-modal.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.1.0';
+const BUILD_SHA = typeof __BUILD_SHA__ !== 'undefined' ? __BUILD_SHA__ : '';
 const TELEMETRY_URL = import.meta.env.VITE_TELEMETRY_URL;
 const TELEMETRY_PREF_KEY = 'ekstre2ofx_telemetry_ping';
 
@@ -35,6 +36,10 @@ const bulkSummary = document.getElementById('bulk-summary') as HTMLElement;
 const btnDownloadZip = document.getElementById('btn-download-zip') as HTMLButtonElement;
 const btnClear = document.getElementById('btn-clear') as HTMLButtonElement;
 const resultsEl = document.getElementById('results') as HTMLElement;
+const appVersionEl = document.getElementById('app-version');
+if (appVersionEl) {
+  appVersionEl.textContent = BUILD_SHA ? `• v${APP_VERSION} (${BUILD_SHA})` : `• v${APP_VERSION}`;
+}
 const reportModal = new ReportModalController();
 
 let loadedConfig: Ekstre2OfxConfig = {};
