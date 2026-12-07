@@ -31,6 +31,8 @@ jobs:
         run: npm ci
 
       - name: Build Web UI
+        env:
+          VITE_TELEMETRY_URL: ${{ vars.VITE_TELEMETRY_URL }}
         run: npm run build:web
 
       - name: Setup Pages

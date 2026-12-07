@@ -14,6 +14,7 @@ import { extractOnPdf } from './adapters/on-dijital/on-extractor.js';
 import { extractMoneyPayPdf } from './adapters/moneypay/moneypay-extractor.js';
 import { extractKuveytPdf } from './adapters/kuveyt/kuveyt-extractor.js';
 import { extractGarantiPdf } from './adapters/garanti/garanti-extractor.js';
+import { extractIsbankPdf } from './adapters/isbank/isbank-extractor.js';
 import { exportToCsvFile } from './exporters/csv-exporter.js';
 import { exportToOfxFile } from './exporters/ofx-exporter.js';
 import { importToActual } from './importers/actual-api-importer.js';
@@ -108,6 +109,17 @@ program
       } else if (detected.bankId === 'garanti' && detected.accountType === 'credit_card') {
         parseResult = await extractGarantiPdf(resolvedPath, pdfOptions);
         printCreditCardSummary(parseResult.summary, options.skipPayments);
+      } else if (detected.bankId === 'isbank' && detected.accountType === 'credit_card') {
+        parseResult = await extractIsbankPdf(resolvedPath, {
+          ...pdfOptions,
+          eliminateRefundPairs: !options.keepRefundPairs,
+          primaryCards: config.primaryCards,
+        });
+        printCreditCardSummary(
+          parseResult.summary,
+          options.skipPayments,
+          parseResult.eliminatedPairs
+        );
       } else {
         throw new Error(
           `'${detected.bankId}' (${detected.accountType}) henüz desteklenmiyor. Geliştirme aşamasında.`

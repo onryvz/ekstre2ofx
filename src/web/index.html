@@ -21,7 +21,7 @@
         <input id="file-input" type="file" accept=".pdf,application/pdf" multiple hidden />
         <div class="drop-icon">📄</div>
         <p class="drop-title">Ekstre PDF'lerini buraya sürükleyin veya tıklayıp seçin</p>
-        <p class="drop-hint">Birden fazla PDF dosyasını aynı anda dönüştürebilirsiniz (VakıfBank, Ziraat, CEPTETEB, ON Dijital, MoneyPay, Kuveyt Türk, Garanti BBVA)</p>
+        <p class="drop-hint">Birden fazla PDF dosyasını aynı anda dönüştürebilirsiniz (VakıfBank, Ziraat, CEPTETEB, ON Dijital, MoneyPay, Kuveyt Türk, Garanti BBVA, İş Bankası)</p>
       </section>
 
       <details class="options-panel">
@@ -43,6 +43,10 @@
             <input type="checkbox" id="opt-keep-refunds" />
             <span>Aynı ekstredeki iptal/iade çiftlerini koru</span>
           </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="opt-telemetry-ping" checked />
+            <span>Anonim sağlık istatistiği paylaş (kişisel veri gitmez)</span>
+          </label>
           <label class="field">
             <span>İsteğe Bağlı Konfigürasyon (<code>.ekstre2ofx.json</code>)</span>
             <input type="file" id="opt-config-file" accept=".json,application/json" />
@@ -59,6 +63,40 @@
       </section>
 
       <section id="results" class="results"></section>
+
+      <dialog id="report-modal" class="modal" aria-labelledby="report-modal-title">
+        <div class="modal-card">
+          <h2 id="report-modal-title">📨 Geliştiriciye Anonim Rapor Gönder</h2>
+          <p class="modal-sub">
+            Ham PDF dosyanız cihazınızdan çıkmaz; yalnızca kişisel verilerden arındırılmış koordinat
+            iskeleti paylaşılır.
+          </p>
+          <div class="modal-fields">
+            <label class="field">
+              <span>Banka / Kart Adı (Opsiyonel)</span>
+              <input id="report-bank-guess" type="text" placeholder="Örn: Akbank Axess, Garanti Bonus" />
+            </label>
+            <label class="field">
+              <span>İletişim — E-posta veya @telegram (Opsiyonel, düzeltilince haber ver)</span>
+              <input id="report-contact" type="text" placeholder="ornek@mail.com veya @kullanici" />
+            </label>
+            <label class="field">
+              <span>Kısa Not (Opsiyonel)</span>
+              <textarea id="report-note" rows="2" placeholder="Örn: Taksit satırları eksik çıktı veya toplam tutar tutmuyor"></textarea>
+            </label>
+          </div>
+          <details class="preview-details">
+            <summary>🔍 Gönderilecek Anonim Veriyi Önizle</summary>
+            <pre id="report-preview" class="json-preview"></pre>
+          </details>
+          <div id="report-status" class="report-status hidden"></div>
+          <div class="modal-actions">
+            <button id="btn-report-cancel" type="button" class="btn btn-ghost">Kapat</button>
+            <button id="btn-report-download" type="button" class="btn">🛡️ JSON İndir</button>
+            <button id="btn-report-submit" type="button" class="btn btn-primary">📨 Anonim Raporu Gönder</button>
+          </div>
+        </div>
+      </dialog>
 
       <footer class="footer">
         <span>

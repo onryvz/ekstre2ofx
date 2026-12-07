@@ -93,6 +93,20 @@ describe('detector module', () => {
     expect(doc.confidence).toBeGreaterThan(0.9);
   });
 
+  const isbankSample = fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .find((f) => /Kredi Kart[ıi] Hesap [ÖO]zeti - TL.*\.pdf$/i.test(f.normalize('NFC')))
+    : undefined;
+
+  it.skipIf(!isbankSample)('should detect İş Bankası Credit Card PDF', async () => {
+    const doc = await detectDocument(path.join(dir, isbankSample!));
+    expect(doc.bankId).toBe('isbank');
+    expect(doc.accountType).toBe('credit_card');
+    expect(doc.identifier).toMatch(/^\d{4}$/);
+    expect(doc.confidence).toBeGreaterThan(0.9);
+  });
+
   it('should throw error for non-existent file', async () => {
     await expect(detectDocument('/non/existent/file.pdf')).rejects.toThrow('Dosya bulunamadı');
   });

@@ -33,6 +33,22 @@ describe('browser-pipeline module', () => {
       expect(res.baseName).toBe('2026-11_MoneyPay_Vadesiz_9988776');
       expect(res.ofxContent).toContain('<TRNAMT>-150.00</TRNAMT>');
       expect(res.csvContent).toContain('Ornek Market');
+      expect(res.consistency.status).toBe('matched');
+    }
+  });
+
+  it('flags known bank with zero extracted transactions as empty_transactions', async () => {
+    const bytes = await buildPdfBytes([
+      { text: 'MoneyPay Hesap Dokumu', x: 50, top: 50 },
+      { text: 'Hesap No : 9988776', x: 50, top: 70 },
+      { text: 'Toplam Bakiye : 850,00 TL', x: 50, top: 100 },
+    ]);
+
+    const res = await processStatementBytes(bytes, 'bos-ekstre.pdf');
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.failureType).toBe('empty_transactions');
+      expect(res.anonymizedLayout).toBeDefined();
     }
   });
 
@@ -59,6 +75,32 @@ describe('browser-pipeline module', () => {
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.failureType).toBe('invalid_file');
+    }
+  });
+
+  it('converts synthetic İş Bankası TL credit card PDF in browser pipeline with matched consistency', async () => {
+    const bytes = await buildPdfBytes([
+      { text: 'isbank.com.tr', x: 48, top: 813 },
+      { text: 'KREDI KARTI HESAP OZETI', x: 240, top: 80 },
+      { text: 'Kart Numarasi: 4543********9999', x: 308, top: 120 },
+      { text: 'Hesap Kesim Tarihi: 25.05.2026', x: 308, top: 147 },
+      { text: 'Hesap Ozeti Borcu: 180,00 TL', x: 308, top: 171 },
+      { text: '23/05/2026', x: 61, top: 387 },
+      { text: 'ORNEK AKARYAKIT ISTANBUL TR', x: 120, top: 387 },
+      { text: '300,00', x: 407, top: 387 },
+      { text: '24/05/2026', x: 61, top: 399 },
+      { text: 'ORNEK INDIRIM', x: 120, top: 399 },
+      { text: '-120,00', x: 403, top: 399 },
+    ]);
+
+    const res = await processStatementBytes(bytes, 'isbank-ornek.pdf');
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.detected.bankId).toBe('isbank');
+      expect(res.baseName).toBe('2026-05_IsBankasi_KK_9999');
+      expect(res.consistency.status).toBe('matched');
+      expect(res.ofxContent).toContain('<TRNAMT>-300.00</TRNAMT>');
+      expect(res.ofxContent).toContain('<TRNAMT>120.00</TRNAMT>');
     }
   });
 });

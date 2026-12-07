@@ -364,3 +364,113 @@ h1 {
 .amt-pos {
   color: var(--accent);
 }
+
+.mismatch-banner {
+  margin-top: 0.7rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
+  color: var(--text);
+}
+
+.modal {
+  border: none;
+  padding: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  max-width: 560px;
+  width: calc(100% - 2rem);
+  color: var(--text);
+}
+
+.modal::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.modal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+
+.modal-card h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.modal-sub {
+  margin: 0 0 0.9rem;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.modal-fields {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.modal-fields input,
+.modal-fields textarea {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.preview-details {
+  margin-top: 0.8rem;
+  font-size: 0.82rem;
+}
+
+.preview-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.json-preview {
+  margin: 0.5rem 0 0;
+  max-height: 170px;
+  overflow: auto;
+  padding: 0.65rem;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+}
+
+.report-status {
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+}
+
+.report-status.hidden {
+  display: none;
+}
+
+.report-status.ok {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border: 1px solid var(--accent);
+}
+
+.report-status.err {
+  background: color-mix(in srgb, var(--error) 12%, var(--surface));
+  border: 1px solid var(--error);
+}
+
+.modal-actions {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

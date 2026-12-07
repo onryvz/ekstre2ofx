@@ -101,6 +101,8 @@ export function formatBankName(bankId?: string): string {
       return 'KuveytTurk';
     case 'garanti':
       return 'Garanti';
+    case 'isbank':
+      return 'IsBankasi';
     case 'halkbank':
       return 'Halkbank';
     default:

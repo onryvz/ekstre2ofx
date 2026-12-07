@@ -31,6 +31,7 @@ export type BankId =
   | 'moneypay'
   | 'kuveyt'
   | 'garanti'
+  | 'isbank'
   | 'halkbank'
   | 'unknown';
 
@@ -94,9 +95,20 @@ export interface StatementSummary {
   nextDueDate?: string;
   accountNumber?: string;
   cardTotals?: Record<string, number>;
+  officialSpending?: number;
   totalSpending?: number;
   totalPayments?: number;
   transactionCount: number;
+}
+
+export type StatementConsistencyStatus = 'matched' | 'mismatch' | 'empty' | 'unverified';
+
+export interface StatementConsistency {
+  status: StatementConsistencyStatus;
+  expectedTotal?: number;
+  actualTotal?: number;
+  diffAmount?: number;
+  note?: string;
 }
 
 export interface ParseResult {

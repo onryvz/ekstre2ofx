@@ -247,6 +247,40 @@ export function detectPdfFromText(firstPageText: string): DetectedDocument {
     };
   }
 
+  // 9. Türkiye İş Bankası (Maximum / Visa Kredi Kartı Hesap Özeti)
+  const asciiText = firstPageText
+    .replace(/\s+/g, ' ')
+    .replace(/\u0307/g, '')
+    .replace(/[İIı]/g, 'i')
+    .replace(/[Öö]/g, 'o')
+    .replace(/[Üü]/g, 'u')
+    .replace(/[Şş]/g, 's')
+    .replace(/[Çç]/g, 'c')
+    .replace(/[Ğğ]/g, 'g')
+    .toLowerCase();
+  if (
+    (asciiText.includes('isbank.com.tr') ||
+      asciiText.includes('maximum.com.tr') ||
+      asciiText.includes('turkiye is bankasi')) &&
+    asciiText.includes('kredi karti hesap ozeti')
+  ) {
+    const cardMatch = firstPageText.match(/Kart\s+Numaras[ıi]\s*:?\s*([0-9*\s]{10,25})/i);
+    const cardLast4 = cardMatch ? cardMatch[1].replace(/\s+/g, '').slice(-4) : undefined;
+    const cutDateMatch = firstPageText.match(
+      /Hesap\s+Kesim\s+Tarihi\s*:?\s*([0-9]{2}[./][0-9]{2}[./][0-9]{4})/i
+    );
+
+    return {
+      bankId: 'isbank',
+      accountType: 'credit_card',
+      identifier: cardLast4,
+      accountName: cardLast4 ? `İş Bankası Kredi Kartı (${cardLast4})` : 'İş Bankası Kredi Kartı',
+      statementDate: cutDateMatch ? cutDateMatch[1].trim() : undefined,
+      confidence: 0.98,
+      format: 'pdf',
+    };
+  }
+
   return {
     bankId: 'unknown',
     accountType: 'credit_card',

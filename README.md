@@ -17,6 +17,7 @@
 - **MoneyPay Hesap Dökümü**
 - **Kuveyt Türk Sağlam Kart**
 - **Garanti BBVA Bonus Card**
+- **Türkiye İş Bankası Kredi Kartı (TL)**
 
 ---
 

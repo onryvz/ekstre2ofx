@@ -46,6 +46,7 @@ describe('Filename Generator', () => {
 
     it('should handle fallback gracefully', () => {
       expect(formatBankName('garanti')).toBe('Garanti');
+      expect(formatBankName('isbank')).toBe('IsBankasi');
       expect(formatBankName(undefined)).toBe('Banka');
     });
   });

@@ -34,6 +34,14 @@
 
 ---
 
+## ✅ Tamamlanan Görev: Türkiye İş Bankası Kredi Kartı Adaptörü
+
+- [x] **Görev I.1:** `/grill-me` mülakatı ve `implementation_plan.md` + `docs/SPEC.md` Spec-Gate onayı alındı, `feature/isbank-adapter` dalı açıldı.
+- [x] **Görev I.2:** `src/adapters/isbank/isbank-extractor.ts` (TL döviz koruması, önceki bakiye & `officialSpending` mutabakatı, ödeme vs. indirim ayrımı, taksit tarih öteleme, sanal kart & `MAXIPUAN` izolasyonu) ve `types.ts` / `detector.ts` / `filename-generator.ts` / `anonymizer.ts` / `cli.ts` / `browser-pipeline.ts` / `index.html` entegrasyonu tamamlandı.
+- [x] **Görev I.3:** Birim, sentetik PDF, tarayıcı pipeline, anonymizer yatay sınır ve yerel İş Bankası örnek PDF testleri geçti (`27/27` dosya, `158/158` test, `0.00 TL` fark).
+
+---
+
 ## ✅ Tamamlanan Görev: Kuveyt Türk Sağlam Kart Adaptörü
 
 - [x] **Görev K.1:** `docs/SPEC.md` Kuveyt Türk spesifikasyonu onaylandı ve `feature/kuveyt-adapter` dalı açıldı.
@@ -42,10 +50,12 @@
 
 ---
 
-## 🎯 Sıradaki Faz: Faz 3 — Tanımlanamayan Ekstre Bildirimi, Arkadaş Katkı Linki & Onaylı Relay
+## ✅ Tamamlanan Faz: Faz 3 — Telemetri, Format Bozulması Tespiti & Geri Bildirim Altyapısı
 
-- [ ] **Görev 3.1:** Faz 3 Keşif Mülakatı & Spec-Gate Onayı (`?katki=1` linki ve Cloudflare Worker -> Telegram/R2 relay mimarisi).
-- [ ] **Görev 3.2:** Açık kullanıcı onaylı "Geliştiriciye Gönder" istemci + relay entegrasyonu.
+- [x] **Görev 3.1: Faz 3 Keşif Mülakatı & Spec-Gate Onayı** — 7 soruluk `/grill-me` mülakatı ve `docs/SPEC.md` Faz 3 güncellemesi onaylandı.
+- [x] **Görev 3.2: Tutarlılık Denetimi & Gelişmiş Anonimleştirme** — `src/core/reconciliation.ts` (0 işlem ve toplam farkı tespiti) ile `src/core/anonymizer.ts` (e-posta, telefon, `Sayın`/adres maskeleme) eklendi.
+- [x] **Görev 3.3: Hibrit Telemetri İstemcisi & Web UI Rapor Modalı** — `src/core/telemetry-client.ts`, `src/web/report-modal.ts`, kapatılabilir sağlık pingi anahtarı ve JSON önizlemeli "Geliştiriciye Gönder / Sorun Bildir" akışı tamamlandı.
+- [x] **Görev 3.4: Cloudflare Worker + D1 + Telegram Bot + CLI Admin** — `worker/` (`wrangler.jsonc`, `schema.sql`, `index.ts`, `telegram.ts`, `admin.ts`, `auth.ts`), `src/cli/telemetry-admin.ts` (`telemetry:status|download|resolve`) ve `docs/TELEMETRY_SETUP.md` eklendi.
 
 ---
 

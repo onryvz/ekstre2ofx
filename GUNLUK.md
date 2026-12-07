@@ -1,5 +1,17 @@
 # 📔 Geliştirme Günlüğü (`GUNLUK.md`)
 
+### [2026-12-07] - Türkiye İş Bankası Kredi Kartı Adaptörü Eklendi
+- `src/adapters/isbank/isbank-extractor.ts` eklendi: TL kredi kartı ekstreleri için koordinat tabanlı ayrıştırma, `USD`/`EUR` döviz koruması, `BİR ÖNCEKİ HESAP ÖZETİ BAKİYENİZ` üzerinden `officialSpending` mutabakatı, gerçek ödeme vs. üye işyeri indirimi/iadesi ayrımı, `TAKSİT BİLGİSİ` (`X/Y`) tarih öteleme, `SANAL KART NO` etiketleme ve `MAXIPUAN` sütunu izolasyonu sağlandı.
+- `detector.ts` (Türkçe/ASCII büyük-küçük harf duyarsız algılama), `types.ts` (`'isbank'`), `filename-generator.ts` (`YYYY-MM_IsBankasi_KK_XXXX`), `cli.ts`, `browser-pipeline.ts` ve `src/web/index.html` güncellendi.
+- `src/core/anonymizer.ts` içindeki `Sayın`/`Sn.` maskelemesi yatay blok sınırıyla (`gap > 45` pt) kısıtlanarak aynı satırdaki `Hesap Kesim Tarihi` verisinin ezilmesi önlendi.
+- Birim, sentetik PDF, tarayıcı pipeline, anonymizer ve yerel İş Bankası örnek PDF testleri eklendi (`27/27` test dosyası, `158/158` test yeşil, `0.00 TL` mutabakat).
+
+### [2026-12-06] - Faz 3: Telemetri, Format Bozulması Tespiti & Geri Bildirim Altyapısı
+- `src/core/reconciliation.ts` eklendi: 0 işlem (`empty_transactions`) ve resmi ekstre özetiyle toplam farkı (`total_mismatch`) tespiti tarayıcı hattına entegre edildi.
+- `src/core/anonymizer.ts` güncellendi: e-posta, telefon ve `Sayın`/adres satırlarını yerel olarak maskeleyen gelişmiş PII koruması eklendi.
+- `src/core/telemetry-client.ts`, `src/web/report-modal.ts` ve Web UI güncellemeleriyle kapatılabilir sağlık pingi anahtarı ve JSON önizlemeli "Geliştiriciye Gönder / Sorun Bildir" modalı eklendi.
+- `worker/` altında Cloudflare Worker + D1 (`schema.sql`) + Telegram Bot (`sendMessage` & `.anonim-sablon.json` `sendDocument`) + `ADMIN_TOKEN` (`timingSafeEqual`) korumalı admin API'si ile `src/cli/telemetry-admin.ts` ve `docs/TELEMETRY_SETUP.md` oluşturuldu.
+
 ### [2026-12-06] - Garanti BBVA Bonus Card Adaptörü Eklendi
 - `src/adapters/garanti/garanti-extractor.ts` (Türkçe ay adlı tarih ayrıştırma, saf Bonus satırlarını eleme, taksit ve sanal kart etiketleme) eklendi ve `detector.ts`, `filename-generator.ts`, `cli.ts` ile `browser-pipeline.ts` içine bağlandı.
 - Birim, sentetik PDF ve yerel `7946662318217569278Belge.pdf` testleri eklendi (`0.00 TL` farkla doğrulandı).

@@ -13,6 +13,7 @@ import { extractOnPdf } from '../adapters/on-dijital/on-extractor.js';
 import { extractMoneyPayPdf } from '../adapters/moneypay/moneypay-extractor.js';
 import { extractKuveytPdf } from '../adapters/kuveyt/kuveyt-extractor.js';
 import { extractGarantiPdf } from '../adapters/garanti/garanti-extractor.js';
+import { extractIsbankPdf } from '../adapters/isbank/isbank-extractor.js';
 import { generateOfx } from '../exporters/ofx-exporter.js';
 import { generateCsv } from '../exporters/csv-exporter.js';
 
@@ -245,5 +246,35 @@ describe('Synthetic Cross-Platform Adapter Suite (Pure-JS pdfjs-dist)', () => {
     expect(res.transactions[0].amount).toBe(-850);
     expect(res.transactions[0].notes).toBe('2. Taksit (Kalan: Son Taksit)');
     expect(res.transactions[0].importedId).toMatch(/^gr-[a-f0-9]{16}$/);
+  });
+
+  it('detects and parses synthetic İş Bankası TL credit card PDF', async () => {
+    const pdfPath = path.join(tmpDir, 'isbank.pdf');
+    await createSyntheticPdf(pdfPath, [
+      { text: 'isbank.com.tr', x: 48, top: 813 },
+      { text: 'KREDI KARTI HESAP OZETI', x: 240, top: 80 },
+      { text: 'Kart Numarasi: 4543********9999', x: 308, top: 120 },
+      { text: 'Hesap Kesim Tarihi: 25.05.2026', x: 308, top: 147 },
+      { text: 'Hesap Ozeti Borcu: 180,00 TL', x: 308, top: 171 },
+      { text: '23/05/2026', x: 61, top: 387 },
+      { text: 'ORNEK AKARYAKIT ISTANBUL TR', x: 120, top: 387 },
+      { text: '300,00', x: 407, top: 387 },
+      { text: '0,05', x: 551, top: 387 },
+      { text: '24/05/2026', x: 61, top: 399 },
+      { text: 'ORNEK INDIRIM', x: 120, top: 399 },
+      { text: '-120,00', x: 403, top: 399 },
+    ]);
+
+    const detected = await detectDocument(pdfPath);
+    expect(detected.bankId).toBe('isbank');
+    expect(detected.identifier).toBe('9999');
+
+    const res = await extractIsbankPdf(pdfPath);
+    expect(res.transactions).toHaveLength(2);
+    expect(res.transactions[0].cleanPayee).toBe('ORNEK AKARYAKIT');
+    expect(res.transactions[0].amount).toBe(-300);
+    expect(res.transactions[1].amount).toBe(120);
+    expect(res.summary.totalSpending).toBe(180);
+    expect(res.transactions[0].importedId).toMatch(/^ib-[a-f0-9]{16}$/);
   });
 });

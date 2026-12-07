@@ -41,7 +41,7 @@ flowchart LR
 - **Saf JS PDF Motoru:** `pdftotext` yerine `pdfjs-dist` ile aynı bounding-box koordinat modeli (`x, y, width, height`); macOS, Linux ve Windows'ta sıfır harici sistem bağımlılığı.
 - **Web Arayüzü:** Tarayıcıda %100 istemci tarafında (ve `npx ekstre2ofx ui` yerel sunucu modunda) çalışan sürükle-bırak arayüz; ekstre PDF'leri varsayılan olarak cihazdan dışarı çıkmaz.
 - **Sağ Tık Bağlam Menüsü:** İsteğe bağlı kurulumla macOS (Quick Action), Windows (Explorer/SendTo) ve Linux (Nautilus/Dolphin/Nemo) üzerinden PDF dosyasına sağ tıklayıp **"OFX'e Dönüştür"** çalıştırabilme.
-- **Açık Onaylı Hata Bildirimi:** Arka planda otomatik telemetri gönderilmez. Yalnızca kullanıcı **"Geliştiriciye Gönder"** aksiyonunu açıkça onayladığında, token sızdırmayan bir serverless relay üzerinden anonim hata sınıfı (`known_bank_parse_failed` vs `unknown_bank`) ve tercihe bağlı PDF iletilir.
+- **Hibrit Telemetri & Açık Onaylı Hata Bildirimi:** Tarayıcıdaki kapatılabilir anahtar (varsayılan açık) ile yalnızca sıfır kişisel veri içeren teknik sağlık pingi (`bankId`, `status`, `txCount`, `diffAmount`, `appVersion`) gönderilir. Anonim şablon JSON ve isteğe bağlı iletişim bilgisi ise yalnızca kullanıcı **"Geliştiriciye Gönder"** penceresinde önizleyip açıkça onayladığında Cloudflare Worker + D1 + Telegram Bot üzerinden iletilir.
 
 ---
 
@@ -49,7 +49,7 @@ flowchart LR
 
 | Tip / Arayüz | Rol | Temel Alanlar |
 | :--- | :--- | :--- |
-| `BankId` | Desteklenen banka kimlikleri | `'vakifbank' \| 'ziraat' \| 'on_dijital' \| 'teb' \| 'moneypay' \| 'kuveyt' \| 'garanti' \| 'halkbank' \| 'unknown'` |
+| `BankId` | Desteklenen banka kimlikleri | `'vakifbank' \| 'ziraat' \| 'on_dijital' \| 'teb' \| 'moneypay' \| 'kuveyt' \| 'garanti' \| 'isbank' \| 'halkbank' \| 'unknown'` |
 | `AccountType` | Hesap türü | `'credit_card' \| 'checking'` |
 | `DetectedDocument` | Algılama sonucu | `bankId`, `accountType`, `identifier?`, `accountName?`, `statementDate?`, `confidence`, `format` |
 | `RawParsedRow` | Ham TSV satırı | `page`, `top`, `date`, `card`, `desc`, `tutar`, `kalan`, `puan` |
@@ -57,16 +57,36 @@ flowchart LR
 | `StatementSummary` | Ekstre dönem özeti | `accountType?`, `bankId?`, `periodDebt?`, `minPayment?`, `openingBalance?`, `closingBalance?`, `totalInflow?`, `totalOutflow?`, `totalSpending?`, `totalPayments?`, `transactionCount` |
 | `ParseResult` | Çıktı zarfı | `summary`, `transactions`, `eliminatedPairs?` |
 
-### Planlanan Telemetri Şeması (Faz 3 — Taslak)
+### Telemetri & Rapor Şeması (Faz 3)
 ```typescript
-interface DiagnosticReport {
-  status: 'known_bank_parse_failed' | 'unknown_bank';
-  detectedBankId: BankId;
+type TelemetryStatus =
+  | 'ok'
+  | 'unknown_bank'
+  | 'known_bank_parse_failed'
+  | 'empty_transactions'
+  | 'total_mismatch';
+
+interface TelemetryPingPayload {
+  eventType: 'parse_health';
+  bankId: BankId;
   accountType?: AccountType;
+  status: TelemetryStatus;
+  txCount: number;
+  diffAmount?: number;
   appVersion: string;
   platform: 'web' | 'cli';
-  errorCode: string;
-  includePdf: boolean; // Yalnizca acik kullanici onayi ile true
+  errorCode?: string;
+}
+
+interface DiagnosticReportPayload {
+  failureType: Exclude<TelemetryStatus, 'ok'> | 'user_reported';
+  detectedBankId: BankId;
+  accountType?: AccountType;
+  userBankGuess?: string;
+  contactInfo?: string; // Opsiyonel e-posta veya @telegram
+  userNote?: string;
+  appVersion: string;
+  anonymizedLayout: AnonymizedLayoutExport; // Ham PDF gonderilmez
 }
 ```
 
@@ -153,13 +173,35 @@ interface DiagnosticReport {
 - **Normalizasyon & ID:** `ÖDEMENİZ İÇİN TEŞEKKÜR EDERİZ` ödemeleri `ÖDEMENİZ İÇİN TEŞEKKÜRLER` olarak standartlaştırılır; taksit bilgisi notlara yazılır; deterministik `gr-<sha256>` `importedId` üretilir.
 - **Test:** Sentetik Garanti PDF testi (`synthetic-adapters.test.ts`) + yerel `7946662318217569278Belge.pdf` (`skipIf`) doğrulaması eklenir.
 
-### Faz 3: Tanımlanamayan Ekstre Bildirimi, Arkadaş Katkı Linki & Onaylı Relay
-- [ ] Bilinen banka format hatası (`known_bank_parse_failed`) vs tamamen yeni banka (`unknown_bank`) hata sınıflandırması.
-- [ ] `?katki=1` arkadaş katkı modu ve Web UI / CLI hata akışında arka planda otomatik gönderim olmadan, yalnızca açık kullanıcı onayıyla çalışan tek tık "Geliştiriciye Gönder" (anonim koordinat `.json` veya tercihe bağlı PDF -> Cloudflare Worker -> Telegram/R2) entegrasyonu.
+### Ek Modül: Türkiye İş Bankası Kredi Kartı Adaptörü (`src/adapters/isbank/isbank-extractor.ts`) — Spec-Gate
+- **Algılama & Döviz Koruması (`detector.ts`, `isbank-extractor.ts`):** `isbank.com.tr`, `maximum.com.tr` veya `türkiye iş bankası` + `kredi kartı hesap özeti` başlıklarından `'isbank'` (`credit_card`) olarak algılanır. Yalnızca **TL** ekstreler desteklenir; özet/toplam alanında `USD` veya `EUR` tespit edilip `TL` yoksa açık hata fırlatılır.
+- **Sütun Koordinatları (Tüm Sayfalar):**
+  - `İŞLEM TARİHİ` (`DD/MM/YYYY` veya `DD.MM.YYYY`): `40 <= left < 100`
+  - `AÇIKLAMA`: `100 <= left < 360` (sondaki şehir/ülke kodları `ISTANBUL TR`, `TR` vb. temizlenir)
+  - `TUTAR`: `360 <= left < 450` (en sağdaki `MAXIPUAN` sütunu `left >= 520` tamamen izole edilir ve yok sayılır)
+  - `TAKSİT BİLGİSİ` (`X/Y`): `445 <= left < 520` (`calculateInstallmentDate` ile güvenli tarih öteleme ve notlara taksit bilgisi yazımı)
+- **Önceki Bakiye, Ödeme/İndirim & Mutabakat:**
+  - `BİR ÖNCEKİ HESAP ÖZETİ BAKİYENİZ` satırı işlem olarak aktarılmaz; `+` alacak veya borç devri olarak ayrıştırılıp `officialSpending = periodDebt + totalPayments + openingCredit - openingDebt` ile `0.00 TL` mutabakat sağlanır.
+  - `-` ön ekli satırlardan yalnızca gerçek kart borcu ödemeleri (`ÖDEME`/`TAHSİLAT`/`TEŞEKKÜR EDERİZ`, `INDIRIM`/`İADE`/`İPTAL` hariç) `isPayment=true` (`transfer`) sayılır; indirim/iadeler pozitif `income` olarak korunur.
+- **Sanal Kart & ID:** `SANAL KART NO` / `EK KART NO` başlıkları `cardTotals`'a yansıtılır ve `primaryCards` dışındakiler `[Kart: ...XXXX]` ile etiketlenir; deterministik `ib-<sha256>` `importedId` üretilir; `YYYY-MM_IsBankasi_KK_XXXX` dosya adı üretilir.
+- **Anonymizer Yatay Sınır Düzeltmesi:** `src/core/anonymizer.ts` içinde `Sayın` / `Sn.` satır maskelemesi yatay boşluk (`gap > 45` pt) ve sağ sütun etiketleriyle sınırlandırılarak aynı satırdaki `Hesap Kesim Tarihi` korunur.
+
+### Faz 3: Telemetri, Format Bozulması Tespiti & Geri Bildirim Altyapısı (Aktif — Spec-Gate Onaylı)
+- **Sessiz Format Bozulması & Tutarlılık Denetimi (`src/core/reconciliation.ts`):**
+  - Bilinen bankada `0` işlem dönmesi `empty_transactions` hatası olarak sınıflandırılır ve anonim şablon üretilir.
+  - Kredi kartlarında `officialSpending ?? periodDebt` ile `totalSpending` arasında, vadesiz hesaplarda ise açılış + giriş - çıkış ile kapanış bakiyesi arasında `> 0.05 TL` fark varsa `total_mismatch` uyarısı gösterilir (indirme engellenmez) ve raporlama öne çıkarılır.
+- **Gelişmiş PII Maskeleme (`src/core/anonymizer.ts`):** IBAN, kart no, tutar, tarih ve uzun sayısal kimliklere ek olarak e-posta, telefon ve `Sayın` / `Sn.` / adres satırları da yerel olarak maskelenir; kullanıcı göndermeden önce JSON'ı önizleyebilir.
+- **Hibrit Telemetri & Geri Bildirim Arayüzü (`src/web/`, `src/core/telemetry-client.ts`):**
+  - Kapatılabilir *"Anonim sağlık istatistiği paylaş"* anahtarı (varsayılan açık) yalnızca içeriksiz teknik sağlık pingi yollar (`VITE_TELEMETRY_URL` tanımlı değilse sessizce atlanır).
+  - Tüm hata, tutarsızlık ve başarı kartlarında **"Geliştiriciye Gönder / Sorun Bildir"** modalı ile banka adı, opsiyonel iletişim (e-posta / `@telegram`) ve not alınır.
+- **Cloudflare Worker + D1 + Telegram Bot (`worker/`):**
+  - `POST /api/telemetry/ping` D1'e sağlık olayını kaydeder; bilinen bankada kesinti (`known_bank_parse_failed`, `empty_transactions`) durumunda 60 dakikalık soğuma (cooldown) ile anlık Telegram uyarısı atar.
+  - `POST /api/telemetry/report` D1'e `pending` rapor kaydeder ve Telegram Bot'a özet mesaj + `.anonim-sablon.json` dosya eki yollar.
+  - Bearer `ADMIN_TOKEN` (`SHA-256` + `timingSafeEqual`) korumalı `/api/admin/stats`, `/api/admin/reports`, `/api/admin/resolve` uçları ile `src/cli/telemetry-admin.ts` üzerinden istatistik görüntüleme, şablon indirme ve çözüm bildirimi (opsiyonel Resend e-posta desteğiyle) sağlanır.
 
 ### Faz 4: Yeni Bankalar, Şifreli PDF & Çok Dilli Yayın
 - [ ] Parolalı PDF desteği (`--pdf-password` ve Web UI parola girişi).
-- [ ] Yeni banka adaptörleri: Garanti BBVA, Türkiye İş Bankası, Yapı Kredi, QNB / Enpara.
+- [ ] Yeni banka adaptörleri: Yapı Kredi, QNB / Enpara *(Kuveyt Türk, Garanti BBVA ve Türkiye İş Bankası tamamlandı)*.
 - [ ] Halka açık yayın öncesi İngilizce `README.md` ve çok dilli dokümantasyon desteği.
 
 ---
@@ -169,7 +211,7 @@ interface DiagnosticReport {
 - **Tarih & Tutar Formatları:** Hem Türkçe (`1.234,56`) hem İngilizce (`1,234.56`) ondalık biçimleri hatasız ayrıştırılır.
 - **Sıfır Tutarlı & Puan Satırları:** Finansal etkisi olmayan puan satırları ve açılış bakiyesi devir satırları elenir.
 - **Karşılıklı İptal/İade Çiftleri:** Aynı dönem içindeki net etkisi 0.00 TL olan harcama+iade çiftleri varsayılan olarak elenir (`--keep-refund-pairs` ile korunabilir).
-- **Gizlilik Sınırı:** Kullanıcı açık onay vermeden ağ üzerinden hiçbir telemetri veya PDF içeriği gönderilmez.
+- **Gizlilik Sınırı:** Ağ üzerinden hiçbir zaman ham PDF veya maskelenmemiş finansal/kişisel veri gönderilmez. Sağlık pingleri kapatılabilir; detaylı anonim şablon ve iletişim bilgisi yalnızca kullanıcının açık onayıyla gönderilir.
 
 ---
 

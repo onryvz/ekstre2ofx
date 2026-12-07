@@ -2,28 +2,51 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { zipSync, strToU8 } from 'fflate';
 import { Ekstre2OfxConfig } from '../core/types.js';
+import { AnonymizedLayoutExport } from '../core/anonymizer.js';
 import {
   BrowserProcessResult,
   BrowserProcessSuccess,
+  createAnonymizedLayoutFromBytes,
   processStatementBytes,
 } from '../core/browser-pipeline.js';
+import { buildPingFromResult, sendHealthPing } from '../core/telemetry-client.js';
+import { ReportModalController } from './report-modal.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+
+const APP_VERSION = '1.1.0';
+const TELEMETRY_URL = import.meta.env.VITE_TELEMETRY_URL;
+const TELEMETRY_PREF_KEY = 'ekstre2ofx_telemetry_ping';
+
+interface ProcessedEntry {
+  bytes: Uint8Array;
+  result: BrowserProcessResult;
+}
 
 const dropZone = document.getElementById('drop-zone') as HTMLElement;
 const fileInput = document.getElementById('file-input') as HTMLInputElement;
 const optFormat = document.getElementById('opt-format') as HTMLSelectElement;
 const optSkipPayments = document.getElementById('opt-skip-payments') as HTMLInputElement;
 const optKeepRefunds = document.getElementById('opt-keep-refunds') as HTMLInputElement;
+const optTelemetryPing = document.getElementById('opt-telemetry-ping') as HTMLInputElement;
 const optConfigFile = document.getElementById('opt-config-file') as HTMLInputElement;
 const bulkActions = document.getElementById('bulk-actions') as HTMLElement;
 const bulkSummary = document.getElementById('bulk-summary') as HTMLElement;
 const btnDownloadZip = document.getElementById('btn-download-zip') as HTMLButtonElement;
 const btnClear = document.getElementById('btn-clear') as HTMLButtonElement;
 const resultsEl = document.getElementById('results') as HTMLElement;
+const reportModal = new ReportModalController();
 
 let loadedConfig: Ekstre2OfxConfig = {};
-let currentResults: BrowserProcessResult[] = [];
+let currentEntries: ProcessedEntry[] = [];
+
+const savedPingPref = localStorage.getItem(TELEMETRY_PREF_KEY);
+if (savedPingPref === 'false') {
+  optTelemetryPing.checked = false;
+}
+optTelemetryPing.addEventListener('change', () => {
+  localStorage.setItem(TELEMETRY_PREF_KEY, String(optTelemetryPing.checked));
+});
 
 optConfigFile.addEventListener('change', async () => {
   const file = optConfigFile.files?.[0];
@@ -68,13 +91,15 @@ fileInput.addEventListener('change', () => {
 });
 
 btnClear.addEventListener('click', () => {
-  currentResults = [];
+  currentEntries = [];
   renderResults();
 });
 
 btnDownloadZip.addEventListener('click', () => {
   const format = optFormat.value;
-  const successes = currentResults.filter((r): r is BrowserProcessSuccess => r.ok);
+  const successes = currentEntries
+    .map((e) => e.result)
+    .filter((r): r is BrowserProcessSuccess => r.ok);
   if (successes.length === 0) return;
 
   const filesMap: Record<string, Uint8Array> = {};
@@ -103,30 +128,39 @@ async function handleFiles(fileList: FileList): Promise<void> {
       keepRefundPairs: optKeepRefunds.checked,
       config: loadedConfig,
     });
-    currentResults.push(result);
+    currentEntries.push({ bytes: buffer, result });
+
+    const ping = buildPingFromResult(result, APP_VERSION);
+    if (ping) {
+      void sendHealthPing(TELEMETRY_URL, ping, optTelemetryPing.checked);
+    }
   }
   renderResults();
 }
 
 function renderResults(): void {
   resultsEl.innerHTML = '';
-  const successes = currentResults.filter((r): r is BrowserProcessSuccess => r.ok);
+  const successes = currentEntries
+    .map((e) => e.result)
+    .filter((r): r is BrowserProcessSuccess => r.ok);
 
-  if (currentResults.length === 0) {
+  if (currentEntries.length === 0) {
     bulkActions.classList.add('hidden');
     return;
   }
 
   bulkActions.classList.remove('hidden');
-  bulkSummary.textContent = `${successes.length} / ${currentResults.length} ekstre dönüştürüldü`;
+  bulkSummary.textContent = `${successes.length} / ${currentEntries.length} ekstre dönüştürüldü`;
   btnDownloadZip.disabled = successes.length === 0;
 
-  for (const res of currentResults) {
-    resultsEl.appendChild(res.ok ? buildSuccessCard(res) : buildErrorCard(res));
+  for (const entry of currentEntries) {
+    resultsEl.appendChild(
+      entry.result.ok ? buildSuccessCard(entry.result, entry.bytes) : buildErrorCard(entry.result)
+    );
   }
 }
 
-function buildSuccessCard(res: BrowserProcessSuccess): HTMLElement {
+function buildSuccessCard(res: BrowserProcessSuccess, rawBytes: Uint8Array): HTMLElement {
   const card = document.createElement('article');
   card.className = 'card';
 
@@ -138,6 +172,9 @@ function buildSuccessCard(res: BrowserProcessSuccess): HTMLElement {
     summary.accountType === 'checking'
       ? `Kapanış: ${fmtTl(summary.closingBalance ?? 0)}`
       : `Dönem Harcama: ${fmtTl(summary.totalSpending ?? 0)}`;
+  const isMismatch = res.consistency.status === 'mismatch';
+  const tagClass = isMismatch ? 'warn' : 'ok';
+  const tagText = isMismatch ? 'Tutar Farkı' : 'Hazır';
 
   card.innerHTML = `
     <div class="card-header">
@@ -145,10 +182,17 @@ function buildSuccessCard(res: BrowserProcessSuccess): HTMLElement {
         <div class="card-title">${escapeHtml(res.fileName)}</div>
         <div class="card-meta">${escapeHtml(bankLabel)} • Dönem: ${escapeHtml(period)} • ${transactions.length} işlem • ${metricText}</div>
       </div>
-      <span class="tag ok">Hazır</span>
+      <span class="tag ${tagClass}">${tagText}</span>
     </div>
     <div class="card-actions"></div>
   `;
+
+  if (isMismatch) {
+    const banner = document.createElement('div');
+    banner.className = 'mismatch-banner';
+    banner.textContent = `⚠️ ${res.consistency.note || 'Toplam tutar farkı tespit edildi.'} (Fark: ${fmtTl(res.consistency.diffAmount ?? 0)})`;
+    card.appendChild(banner);
+  }
 
   const actions = card.querySelector('.card-actions') as HTMLElement;
 
@@ -172,6 +216,26 @@ function buildSuccessCard(res: BrowserProcessSuccess): HTMLElement {
       );
     actions.appendChild(btnCsv);
   }
+
+  const btnReport = document.createElement('button');
+  btnReport.className = isMismatch ? 'btn btn-primary' : 'btn btn-ghost';
+  btnReport.textContent = isMismatch ? '📨 Fark / Sorun Bildir' : '🐛 Sorun Bildir';
+  btnReport.onclick = async () => {
+    const layout =
+      res.anonymizedLayout ??
+      (await createAnonymizedLayoutFromBytes(rawBytes, res.detected.bankId));
+    reportModal.open({
+      fileName: res.fileName,
+      failureType: isMismatch ? 'total_mismatch' : 'user_reported',
+      detectedBankId: res.detected.bankId,
+      accountType: res.detected.accountType,
+      appVersion: APP_VERSION,
+      anonymizedLayout: layout,
+      telemetryUrl: TELEMETRY_URL,
+      onDownloadJson: downloadAnonymizedJson,
+    });
+  };
+  actions.appendChild(btnReport);
 
   card.appendChild(buildReportDetails(res));
   return card;
@@ -256,6 +320,8 @@ function buildErrorCard(res: Extract<BrowserProcessResult, { ok: false }>): HTML
   const badgeText =
     res.failureType === 'unknown_bank'
       ? 'Yeni / Tanınmayan Banka'
+      : res.failureType === 'empty_transactions'
+      ? '0 İşlem (Format Değişmiş Olabilir)'
       : res.failureType === 'known_bank_parse_failed'
       ? 'Bilinen Banka Format Hatası'
       : 'Geçersiz Dosya';
@@ -274,24 +340,38 @@ function buildErrorCard(res: Extract<BrowserProcessResult, { ok: false }>): HTML
   const actions = card.querySelector('.card-actions') as HTMLElement;
 
   if (res.anonymizedLayout) {
+    const layout = res.anonymizedLayout;
     const btnAnon = document.createElement('button');
-    btnAnon.className = 'btn btn-primary';
+    btnAnon.className = 'btn';
     btnAnon.textContent = '🛡️ Anonim Şablon İndir (.json)';
-    btnAnon.onclick = () => {
-      const jsonStr = JSON.stringify(res.anonymizedLayout, null, 2);
-      const base = res.fileName.replace(/\.pdf$/i, '');
-      downloadBlob(new Blob([jsonStr], { type: 'application/json' }), `${base}.anonim-sablon.json`);
-    };
+    btnAnon.onclick = () => downloadAnonymizedJson(layout, res.fileName);
     actions.appendChild(btnAnon);
 
-    const btnSoon = document.createElement('button');
-    btnSoon.className = 'btn btn-ghost';
-    btnSoon.disabled = true;
-    btnSoon.textContent = '📨 Geliştiriciye Gönder (Faz 3)';
-    actions.appendChild(btnSoon);
+    const btnSend = document.createElement('button');
+    btnSend.className = 'btn btn-primary';
+    btnSend.textContent = '📨 Geliştiriciye Gönder';
+    btnSend.onclick = () => {
+      reportModal.open({
+        fileName: res.fileName,
+        failureType: res.failureType === 'invalid_file' ? 'user_reported' : res.failureType,
+        detectedBankId: res.detected?.bankId ?? 'unknown',
+        accountType: res.detected?.accountType,
+        appVersion: APP_VERSION,
+        anonymizedLayout: layout,
+        telemetryUrl: TELEMETRY_URL,
+        onDownloadJson: downloadAnonymizedJson,
+      });
+    };
+    actions.appendChild(btnSend);
   }
 
   return card;
+}
+
+function downloadAnonymizedJson(layout: AnonymizedLayoutExport, fileName: string): void {
+  const jsonStr = JSON.stringify(layout, null, 2);
+  const base = fileName.replace(/\.pdf$/i, '');
+  downloadBlob(new Blob([jsonStr], { type: 'application/json' }), `${base}.anonim-sablon.json`);
 }
 
 function fmtTl(val: number): string {

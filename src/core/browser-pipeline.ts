@@ -1,4 +1,10 @@
-import { Ekstre2OfxConfig, DetectedDocument, ParseResult } from './types.js';
+import {
+  BankId,
+  Ekstre2OfxConfig,
+  DetectedDocument,
+  ParseResult,
+  StatementConsistency,
+} from './types.js';
 import { PdfDocumentData, readPdfBytes } from './pdf-bytes-reader.js';
 import { detectPdfFromText } from './detector.js';
 import { extractFromPdfData } from './pdf-extractor.js';
@@ -10,10 +16,12 @@ import { extractOnFromPdfData } from '../adapters/on-dijital/on-extractor.js';
 import { extractMoneyPayFromPdfData } from '../adapters/moneypay/moneypay-extractor.js';
 import { extractKuveytFromPdfData } from '../adapters/kuveyt/kuveyt-extractor.js';
 import { extractGarantiFromPdfData } from '../adapters/garanti/garanti-extractor.js';
+import { extractIsbankFromPdfData } from '../adapters/isbank/isbank-extractor.js';
 import { generateBaseFilename } from './filename-generator.js';
 import { generateOfx } from '../exporters/ofx-exporter.js';
 import { generateCsv } from '../exporters/csv-exporter.js';
 import { AnonymizedLayoutExport, createAnonymizedLayout } from './anonymizer.js';
+import { auditStatementConsistency } from './reconciliation.js';
 
 export interface BrowserProcessOptions {
   skipPayments?: boolean;
@@ -26,15 +34,17 @@ export interface BrowserProcessSuccess {
   fileName: string;
   detected: DetectedDocument;
   parseResult: ParseResult;
+  consistency: StatementConsistency;
   baseName: string;
   ofxContent: string;
   csvContent: string;
+  anonymizedLayout?: AnonymizedLayoutExport;
 }
 
 export interface BrowserProcessError {
   ok: false;
   fileName: string;
-  failureType: 'unknown_bank' | 'known_bank_parse_failed' | 'invalid_file';
+  failureType: 'unknown_bank' | 'known_bank_parse_failed' | 'empty_transactions' | 'invalid_file';
   detected?: DetectedDocument;
   message: string;
   anonymizedLayout?: AnonymizedLayoutExport;
@@ -114,6 +124,11 @@ export async function processStatementBytes(
       parseResult = extractKuveytFromPdfData(doc);
     } else if (detected.bankId === 'garanti' && detected.accountType === 'credit_card') {
       parseResult = extractGarantiFromPdfData(doc);
+    } else if (detected.bankId === 'isbank' && detected.accountType === 'credit_card') {
+      parseResult = extractIsbankFromPdfData(doc, {
+        eliminateRefundPairs: !options.keepRefundPairs,
+        primaryCards: cfg.primaryCards,
+      });
     } else {
       return {
         ok: false,
@@ -121,6 +136,20 @@ export async function processStatementBytes(
         failureType: 'known_bank_parse_failed',
         detected,
         message: `'${detected.bankId}' (${detected.accountType}) formatı henüz tam desteklenmiyor.`,
+        anonymizedLayout: createAnonymizedLayout(doc, detected.bankId),
+      };
+    }
+
+    const consistency = auditStatementConsistency(parseResult);
+    if (consistency.status === 'empty') {
+      return {
+        ok: false,
+        fileName,
+        failureType: 'empty_transactions',
+        detected,
+        message:
+          consistency.note ||
+          'Bu ekstre tanımlandı ancak hiç işlem satırı çıkarılamadı. Banka formatı değişmiş olabilir.',
         anonymizedLayout: createAnonymizedLayout(doc, detected.bankId),
       };
     }
@@ -146,9 +175,14 @@ export async function processStatementBytes(
       fileName,
       detected,
       parseResult,
+      consistency,
       baseName,
       ofxContent,
       csvContent,
+      anonymizedLayout:
+        consistency.status === 'mismatch'
+          ? createAnonymizedLayout(doc, detected.bankId)
+          : undefined,
     };
   } catch (err: unknown) {
     return {
@@ -162,4 +196,15 @@ export async function processStatementBytes(
       anonymizedLayout: createAnonymizedLayout(doc, detected.bankId),
     };
   }
+}
+
+/**
+ * Generates an anonymized layout snapshot on demand from raw PDF bytes.
+ */
+export async function createAnonymizedLayoutFromBytes(
+  bytes: Uint8Array,
+  detectedBankId: BankId = 'unknown'
+): Promise<AnonymizedLayoutExport> {
+  const doc = await readPdfBytes(bytes);
+  return createAnonymizedLayout(doc, detectedBankId);
 }
